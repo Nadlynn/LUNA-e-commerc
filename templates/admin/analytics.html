@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Analitik{% endblock %}
+{% block page_title %}Analitik{% endblock %}
+
+{% block content %}
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Pendapatan per Provinsi</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="provChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Performa Kurir</h3></div>
+    <div class="card-body" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kurir</th><th>Pengiriman</th><th>Rating</th><th>Pendapatan</th></tr></thead>
+          <tbody>
+            {% for c in courier_perf %}
+            <tr>
+              <td class="td-primary">{{ c.courier }}</td>
+              <td>{{ c.deliveries }}</td>
+              <td>{{ c.avg_rating }} <span class="stars" style="font-size:11px">★★★★☆</span></td>
+              <td>{{ c.revenue|rupiah }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TC = getComputedStyle(document.documentElement).getPropertyValue('--terracotta').trim();
+const SAGE = getComputedStyle(document.documentElement).getPropertyValue('--sage').trim();
+new Chart(document.getElementById('provChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ prov_labels|safe }},
+    datasets: [{ label: 'Pendapatan', data: {{ prov_values|safe }},
+      backgroundColor: TC + '99', borderColor: TC, borderWidth: 1, borderRadius: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: 'rgba(180,155,128,.12)' },
+           ticks: { callback: v => 'Rp' + (v/1e6).toFixed(0) + 'jt' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

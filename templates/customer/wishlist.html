@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Wishlist{% endblock %}
+{% block page_title %}Wishlist Saya{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>Wishlist Saya</h1>
+    <p>{{ items|length }} produk tersimpan</p>
+  </div>
+</div>
+
+{% if items %}
+<div class="product-grid">
+  {% for p in items %}
+  <div class="product-card" data-product-id="{{ p.product_id }}"
+       onclick="window.location='/products/{{ p.product_id }}'">
+    <div class="product-card-img">
+      <img src="{{ get_product_image(p.product_name, p.category, image_url=p.get("image_url")) }}" 
+          alt="{{ p.product_name }}" 
+          style="width:100%;height:100%;object-fit:cover;border-radius:8px;">
+    </div>
+    <div class="product-body">
+      <div class="product-card-seller">{{ p.seller_name or 'LUNA Seller' }}</div>
+      <div class="product-name">{{ p.product_name }}</div>
+      <div class="product-card-price">{{ p.net_price|rupiah }}</div>
+      
+      <div class="product-meta">
+        <span class="product-sold">{{ p.total_sold }} terjual</span>
+      </div>
+      <div class="product-actions">
+        <button class="btn btn-primary btn-sm flex-1"
+                onclick="event.stopPropagation();addToCart('{{ p.product_id }}')">
+          <i class="fas fa-cart-plus"></i> Beli
+        </button>
+        <button class="btn-wishlist active"
+                onclick="event.stopPropagation(); toggleWishlist('{{ p.product_id }}', this)">
+          <i class="fas fa-heart"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <i class="far fa-heart" style="font-size:60px;color:var(--sand);margin-bottom:20px"></i>
+  <h3>Wishlist masih kosong</h3>
+  <p>Temukan produk favoritmu dan simpan di sini!</p>
+  <a href="/products" class="btn btn-primary mt-16">
+    <i class="fas fa-store"></i> Jelajahi Produk
+  </a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Pesanan Toko{% endblock %}
+{% block page_title %}Pesanan Toko{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali</button>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>Manajemen Pesanan</h1>
+    <p>Kelola status pengiriman pesanan pembeli</p>
+  </div>
+</div>
+
+{# Filter bar #}
+<form method="GET" action="/seller/orders">
+  <div class="filter-bar" style="margin-bottom:20px">
+    <select class="form-control" name="status" style="max-width:200px">
+      <option value="">Semua Status</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if status_filter==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+  </div>
+</form>
+
+{# Status legend #}
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+  {% for status,desc in [('Processing','Pesanan masuk, sedang disiapkan'),('Shipped','Sudah dikirim ke kurir'),('Delivered','Tiba di pembeli'),('Cancelled','Dibatalkan')] %}
+  <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)">
+    <span class="badge {% if status=='Delivered' %}badge-success{% elif status=='Shipped' %}badge-info{% elif status=='Processing' %}badge-warning{% else %}badge-danger{% endif %}">{{ status }}</span>
+    <span>{{ desc }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0">
+    {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID Pesanan</th><th>Produk</th><th>Pembeli</th><th>Kurir</th><th>Total</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          {# 'id' adalah primary key di tabel orders — bukan 'order_id' #}
+          {% set oid = o.id %}
+          <tr id="row-{{ oid }}">
+            <td class="td-mono">{{ oid }}</td>
+            <td class="td-primary" style="max-width:160px">
+              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ o.product_name }}</div>
+              {% if o.subcategory %}
+              <div style="font-size:10px;color:var(--text-muted)">{{ o.subcategory }}</div>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-muted)">
+              {{ o.buyer_name or o.buyer_province or '-' }}
+            </td>
+            <td><span class="badge badge-neutral">{{ o.courier }}</span></td>
+            <td style="color:var(--terracotta);font-weight:600">
+              {{ (o.price * o.quantity if o.price else 0)|rupiah }}
+            </td>
+            <td>
+              <span class="badge {% if o.status=='Delivered' %}badge-success{% elif o.status=='Shipped' %}badge-info{% elif o.status=='Processing' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ o.status }}
+              </span>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted)">{{ o.order_date|dateformat }}</td>
+            <td>
+              {# Seller bisa update status maju — tidak mundur #}
+              {% if o.status == 'Processing' %}
+                <form method="POST" action="/seller/orders/{{ oid }}/update" style="display:inline">
+                  <input type="hidden" name="status" value="Shipped"/>
+                  <button type="submit" class="btn btn-primary btn-sm" title="Tandai Dikirim">
+                    <i class="fas fa-truck"></i> Kirim
+                  </button>
+                </form>
+                <form method="POST" action="/seller/orders/{{ oid }}/update"
+                      style="display:inline;margin-left:4px"
+                      onsubmit="return confirm('Batalkan pesanan ini?')">
+                  <input type="hidden" name="status" value="Cancelled"/>
+                  <button type="submit" class="btn btn-danger btn-sm" title="Batalkan">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </form>
+              {% elif o.status == 'Shipped' %}
+                <form method="POST" action="/seller/orders/{{ oid }}/update" style="display:inline">
+                  <input type="hidden" name="status" value="Delivered"/>
+                  <button type="submit" class="btn btn-ghost btn-sm" title="Tandai Selesai">
+                    <i class="fas fa-check-circle"></i> Selesai
+                  </button>
+                </form>
+              {% elif o.status == 'Delivered' %}
+                <span class="badge badge-success" style="font-size:10px"><i class="fas fa-check"></i> Selesai</span>
+              {% elif o.status == 'Cancelled' %}
+                <span class="badge badge-danger" style="font-size:10px">Dibatalkan</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:60px">
+      <i class="fas fa-inbox"></i>
+      <h3>Belum ada pesanan</h3>
+      <p>Pesanan dari pembeli akan muncul di sini.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

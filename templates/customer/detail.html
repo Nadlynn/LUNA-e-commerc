@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_name }}{% endblock %}
+{% block page_title %}Detail Produk{% endblock %}
+
+{% block content %}
+
+{# ── Back button ── #}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+{# ── Breadcrumb ── #}
+<nav style="font-size:11px;color:var(--text-muted);margin-bottom:22px;display:flex;align-items:center;gap:6px;letter-spacing:.5px;flex-wrap:wrap">
+  <a href="/home" style="color:var(--text-muted)">Beranda</a>
+  <span>›</span>
+  <a href="/products?category={{ product.category }}" style="color:var(--text-muted)">{{ product.category }}</a>
+  <span>›</span>
+  <span>{{ product.product_name[:40] }}{% if product.product_name|length > 40 %}…{% endif %}</span>
+</nav>
+
+<div style="display:grid;grid-template-columns:420px 1fr;gap:40px;align-items:start">
+
+  {# ── Left image ── #}
+  <div>
+    <div class="detail-thumb">
+      <img src="{{ get_product_image(product.product_name, product.category, image_url=product.get("image_url")) }}" 
+           alt="{{ product.product_name }}" 
+           style="width:100%;height:100%;object-fit:cover;border-radius:8px;">
+    </div>
+    {% if product.discount_idr is defined and product.discount_idr > 0 %}
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <span class="badge badge-danger">-{{ ((product.discount/product.price_idr)*100)|int }}% DISKON</span>
+    </div>
+    {% endif %}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+      {% for icon,txt in [('fa-shield-alt','100% Original'),('fa-truck','Kirim Cepat'),('fa-undo','7 Hari Retur'),('fa-headset','CS 24 Jam')] %}
+      <div style="display:flex;align-items:center;gap:7px;padding:9px 11px;background:var(--cream);border:1px solid var(--sand);font-size:11px;color:var(--olive-light)">
+        <i class="fas {{ icon }}" style="color:var(--terracotta);width:14px"></i>{{ txt }}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ── Right info ── #}
+  <div>
+    <div style="font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--terracotta);margin-bottom:8px">{{ product.category }}</div>
+    <h1 style="font-family:'DM Sans',sans-serif;font-size:28px;font-weight:600;color:var(--olive);margin-bottom:14px;line-height:1.2">{{ product.product_name }}</h1>
+
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap">
+      <span style="color:var(--terracotta);font-size:16px">{% for i in range(product.avg_rating|int) %}★{% endfor %}{% for i in range(5-product.avg_rating|int) %}☆{% endfor %}</span>
+      <span style="font-size:13px;color:var(--text-muted)">{{ product.avg_rating }} ({{ product.review_count }} ulasan)</span>
+      <span style="color:var(--sand)">|</span>
+      <span style="font-size:12px;color:var(--text-muted)">{{ product.total_sold }} terjual</span>
+    </div>
+
+    <div style="background:var(--cream);border:1px solid var(--sand);padding:18px 20px;margin-bottom:24px">
+      <div style="font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">Harga</div>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <span style="font-family:'DM Sans',sans-serif;font-size:36px;font-weight:600;color:var(--terracotta)">{{ product.net_price|rupiah }}</span>
+        {% if product.discount_idr is defined and product.discount_idr > 0 %}<span style="font-size:16px;color:var(--text-muted);text-decoration:line-through">{{ product.price_idr|rupiah }}</span>{% endif %}
+      </div>
+    </div>
+
+    {# ── VARIANTS — fully clickable, JS-driven ── #}
+    <div id="variants-container">
+
+    {% if product.category == 'Fashion' %}
+
+      <div class="variant-group" data-variant-type="color">
+        <span class="variant-label">WARNA — <em id="lbl-color" style="color:var(--terracotta);font-style:normal">Pilih warna</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for color,hex in [('Hitam','#2C2B27'),('Putih','#FAF8F4'),('Navy','#1e3a5f'),('Terracotta','#C87A53'),('Olive','#4A5240'),('Krem','#EDE8DC')] %}
+          <button class="color-swatch" style="background:{{ hex }};" title="{{ color }}"
+                  onclick="pickVariant('color','{{ color }}',this,'.color-swatch')"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="variant-group" data-variant-type="size" style="margin-top:14px">
+        <span class="variant-label">UKURAN — <em id="lbl-size" style="color:var(--terracotta);font-style:normal">Pilih ukuran</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for sz in ['XS','S','M','L','XL','XXL'] %}
+          <button class="variant-btn" onclick="pickVariant('size','{{ sz }}',this,'.variant-btn[data-vt=size]')"
+                  data-vt="size">{{ sz }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="variant-group" data-variant-type="motif" style="margin-top:14px">
+        <span class="variant-label">MOTIF — <em id="lbl-motif" style="color:var(--terracotta);font-style:normal">Pilih motif</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for m in ['Polos','Kotak','Bunga','Batik','Stripe'] %}
+          <button class="variant-btn" onclick="pickVariant('motif','{{ m }}',this,'.variant-btn[data-vt=motif]')"
+                  data-vt="motif">{{ m }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Elektronik' %}
+
+      <div class="variant-group" style="margin-top:0">
+        <span class="variant-label">KAPASITAS — <em id="lbl-storage" style="color:var(--terracotta);font-style:normal">Pilih kapasitas</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for cap in ['64 GB','128 GB','256 GB','512 GB','1 TB'] %}
+          <button class="variant-btn" data-vt="storage"
+                  onclick="pickVariant('storage','{{ cap }}',this,'.variant-btn[data-vt=storage]')">{{ cap }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="variant-group" style="margin-top:14px">
+        <span class="variant-label">WARNA — <em id="lbl-color" style="color:var(--terracotta);font-style:normal">Pilih warna</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for color,hex in [('Hitam','#2C2B27'),('Silver','#A8A8A8'),('Gold','#C9A84C'),('Biru','#2563EB')] %}
+          <button class="color-swatch" style="background:{{ hex }};" title="{{ color }}"
+                  onclick="pickVariant('color','{{ color }}',this,'.color-swatch')"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Peralatan Dapur' %}
+
+      <div class="variant-group">
+        <span class="variant-label">MATERIAL — <em id="lbl-material" style="color:var(--terracotta);font-style:normal">Pilih material</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for mat in ['Stainless','Kayu','Plastik','Keramik','Kaca'] %}
+          <button class="variant-btn" data-vt="material"
+                  onclick="pickVariant('material','{{ mat }}',this,'.variant-btn[data-vt=material]')">{{ mat }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="variant-group" style="margin-top:14px">
+        <span class="variant-label">UKURAN — <em id="lbl-size" style="color:var(--terracotta);font-style:normal">Pilih ukuran</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for sz in ['Kecil (1L)','Sedang (2L)','Besar (3L)','XL (5L)'] %}
+          <button class="variant-btn" data-vt="size"
+                  onclick="pickVariant('size','{{ sz }}',this,'.variant-btn[data-vt=size]')">{{ sz }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Kecantikan' %}
+
+      <div class="variant-group">
+        <span class="variant-label">JENIS KULIT — <em id="lbl-skin" style="color:var(--terracotta);font-style:normal">Pilih jenis kulit</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for skin in ['Normal','Kering','Berminyak','Kombinasi','Sensitif'] %}
+          <button class="variant-btn" data-vt="skin"
+                  onclick="pickVariant('skin','{{ skin }}',this,'.variant-btn[data-vt=skin]')">{{ skin }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="variant-group" style="margin-top:14px">
+        <span class="variant-label">VOLUME — <em id="lbl-volume" style="color:var(--terracotta);font-style:normal">Pilih volume</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for vol in ['30ml','50ml','100ml','150ml','200ml'] %}
+          <button class="variant-btn" data-vt="volume"
+                  onclick="pickVariant('volume','{{ vol }}',this,'.variant-btn[data-vt=volume]')">{{ vol }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Furnitur' %}
+
+      <div class="variant-group">
+        <span class="variant-label">MATERIAL — <em id="lbl-material" style="color:var(--terracotta);font-style:normal">Pilih material</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for mat in ['Kayu Jati','Mahoni','MDF','Rotan','Bambu'] %}
+          <button class="variant-btn" data-vt="material"
+                  onclick="pickVariant('material','{{ mat }}',this,'.variant-btn[data-vt=material]')">{{ mat }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="variant-group" style="margin-top:14px">
+        <span class="variant-label">WARNA — <em id="lbl-color" style="color:var(--terracotta);font-style:normal">Pilih warna</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for color,hex in [('Natural','#C9A84C'),('Putih','#FAF8F4'),('Hitam','#2C2B27'),('Walnut','#5C3D11')] %}
+          <button class="color-swatch" style="background:{{ hex }};" title="{{ color }}"
+                  onclick="pickVariant('color','{{ color }}',this,'.color-swatch')"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Outdoor' %}
+
+      <div class="variant-group">
+        <span class="variant-label">UKURAN — <em id="lbl-size" style="color:var(--terracotta);font-style:normal">Pilih ukuran</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for sz in ['S','M','L','XL','One Size'] %}
+          <button class="variant-btn" data-vt="size"
+                  onclick="pickVariant('size','{{ sz }}',this,'.variant-btn[data-vt=size]')">{{ sz }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="variant-group" style="margin-top:14px">
+        <span class="variant-label">WARNA — <em id="lbl-color" style="color:var(--terracotta);font-style:normal">Pilih warna</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for color,hex in [('Hitam','#2C2B27'),('Army','#4A5240'),('Navy','#1e3a5f'),('Oranye','#E0622A')] %}
+          <button class="color-swatch" style="background:{{ hex }};" title="{{ color }}"
+                  onclick="pickVariant('color','{{ color }}',this,'.color-swatch')"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Buku' %}
+
+      <div class="variant-group">
+        <span class="variant-label">FORMAT — <em id="lbl-format" style="color:var(--terracotta);font-style:normal">Pilih format</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for fmt in ['Softcover','Hardcover','E-Book','Bundle'] %}
+          <button class="variant-btn" data-vt="format"
+                  onclick="pickVariant('format','{{ fmt }}',this,'.variant-btn[data-vt=format]')">{{ fmt }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% elif product.category == 'Kesehatan' %}
+
+      <div class="variant-group">
+        <span class="variant-label">JUMLAH ISI — <em id="lbl-qty" style="color:var(--terracotta);font-style:normal">Pilih jumlah</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for q in ['30 Kapsul','60 Kapsul','90 Kapsul','120 Kapsul'] %}
+          <button class="variant-btn" data-vt="qty"
+                  onclick="pickVariant('qty','{{ q }}',this,'.variant-btn[data-vt=qty]')">{{ q }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% else %}
+      <div class="variant-group">
+        <span class="variant-label">VARIAN — <em id="lbl-varian" style="color:var(--terracotta);font-style:normal">Pilih varian</em></span>
+        <div class="variant-options" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for v in ['Standar','Premium','Deluxe'] %}
+          <button class="variant-btn" data-vt="varian"
+                  onclick="pickVariant('varian','{{ v }}',this,'.variant-btn[data-vt=varian]')">{{ v }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    </div>{# end variants-container #}
+
+    <hr class="divider"/>
+
+    {# Meta #}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+      {% for label,val in [('Penjual',product.seller_name),('Lokasi',product.seller_province)] %}
+      <div style="padding:11px 14px;background:var(--cream);border:1px solid var(--sand)">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">{{ label }}</div>
+        <div style="font-weight:500;font-size:13px;color:var(--charcoal)">{{ val }}</div>
+      </div>
+      {% endfor %}
+      <div style="padding:11px 14px;background:var(--cream);border:1px solid var(--sand)">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Stok</div>
+        <div style="font-weight:500;font-size:13px">
+          {% if product.stock > 20 %}<span style="color:var(--success)">✓ {{ product.stock }} tersedia</span>
+          {% elif product.stock > 0 %}<span style="color:var(--warning)">⚠ Terbatas ({{ product.stock }})</span>
+          {% else %}<span style="color:var(--danger)">✗ Habis</span>{% endif %}
+        </div>
+      </div>
+      <div style="padding:11px 14px;background:var(--cream);border:1px solid var(--sand)">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">Kurir</div>
+        <div style="font-size:11px;font-weight:500;color:var(--charcoal)">JNE · SiCepat · J&T · Pos</div>
+      </div>
+    </div>
+
+    {# Qty #}
+    <div style="margin-bottom:20px">
+      <div style="font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--olive);margin-bottom:10px">JUMLAH</div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" id="qty-dec">−</button>
+        <span class="qty-val" id="qty-val">1</span>
+        <button class="qty-btn" id="qty-inc" data-max="{{ product.stock }}">+</button>
+        <span style="font-size:12px;color:var(--text-muted);margin-left:8px">/ {{ product.stock }} stok</span>
+      </div>
+    </div>
+
+    {# CTAs #}
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="btn-buy-now"
+              data-product-id="{{ product.product_id }}"
+              {% if product.stock == 0 %}disabled{% endif %}>
+        <i class="fas fa-bolt"></i>
+        {% if product.stock == 0 %}Stok Habis{% else %}Beli Langsung{% endif %}
+      </button>
+      <button class="btn btn-ghost" id="btn-add-cart"
+              data-product-id="{{ product.product_id }}"
+              {% if product.stock == 0 %}disabled{% endif %}>
+        <i class="fas fa-cart-plus"></i> Keranjang
+      </button>
+      <button class="btn-wishlist {% if product.product_id in session.get('wishlist',[]) %}active{% endif %}"
+              data-product-id="{{ product.product_id }}"
+              style="width:46px;height:46px" aria-label="Wishlist">
+        <i class="{% if product.product_id in session.get('wishlist',[]) %}fas{% else %}far{% endif %} fa-heart"></i>
+      </button>
+    </div>
+
+    <div style="margin-top:12px;padding:12px 14px;background:var(--olive-dim);border:1px solid rgba(74,82,64,.15);font-size:12px;color:var(--olive)">
+      <i class="fas fa-truck"></i> Estimasi <strong>2–5 hari kerja</strong> · Gratis ongkir min. Rp 100.000
+    </div>
+  </div>
+</div>
+
+{# Review #}
+{% if product.review and product.review|string not in ['nan',''] %}
+<div class="card mt-24">
+  <div class="card-header"><h3 class="card-title">💬 Ulasan Pembeli</h3></div>
+  <div class="card-body">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <div class="user-avatar" style="width:40px;height:40px;font-size:15px;flex-shrink:0">U</div>
+      <div>
+        <div style="color:var(--terracotta);font-size:14px;margin-bottom:6px">
+          {% for i in range(product.avg_rating|int) %}★{% endfor %}{% for i in range(5-product.avg_rating|int) %}☆{% endfor %}
+        </div>
+        <p style="font-size:13.5px;color:var(--olive-light);font-style:italic;line-height:1.7">"{{ product.review }}"</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# Related #}
+{% if related %}
+<div class="section-header mt-24 mb-16"><h2 class="section-title">Produk Serupa</h2></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:var(--sand);border:1px solid var(--sand)">
+  {% for p in related %}
+  <div onclick="window.location='/products/{{ p.product_id }}'" style="background:var(--warm-white);cursor:pointer;transition:background .2s" onmouseover="this.style.background='var(--cream)'" onmouseout="this.style.background='var(--warm-white)'">
+    <div style="height:180px;border-radius:8px;overflow:hidden">
+      <img src="{{ get_product_image(p.product_name, p.category, image_url=p.get("image_url")) }}" 
+          alt="{{ p.product_name }}" 
+          style="width:100%; height:100%; object-fit:cover;">
+    </div>
+    <div style="padding:14px 16px;border-top:1px solid var(--sand)">
+      <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--terracotta);margin-bottom:4px">{{ p.category }}</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--charcoal);margin-bottom:6px">{{ p.product_name }}</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--olive)">{{ p.net_price|rupiah }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# CS Contact button #}
+<div style="text-align:center;margin-top:32px;padding:24px;background:var(--cream);border:1px solid var(--sand)">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--olive);margin-bottom:8px">Butuh bantuan dengan produk ini?</div>
+  <a href="/chat" class="btn btn-ghost"><i class="fas fa-comment-alt"></i> Hubungi CS</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Variant picker — WORKS on ALL buttons ── */
+const selectedVariants = {};
+
+function pickVariant(type, value, clickedBtn, siblingSelector) {
+  // Deselect all siblings in same group
+  const container = clickedBtn.closest('.variant-options');
+  if (!container) return;
+  
+  if (clickedBtn.classList.contains('color-swatch')) {
+    container.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('selected'));
+  } else {
+    // For variant-btn, only deselect same data-vt group
+    container.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('selected'));
+  }
+  clickedBtn.classList.add('selected');
+  selectedVariants[type] = value;
+
+  // Update label
+  const lbl = document.getElementById('lbl-' + type);
+  if (lbl) lbl.textContent = value;
+}
+
+/* ── Qty controls ── */
+const qtyVal = document.getElementById('qty-val');
+document.getElementById('qty-dec')?.addEventListener('click', () => {
+  const v = parseInt(qtyVal.textContent);
+  if (v > 1) qtyVal.textContent = v - 1;
+});
+document.getElementById('qty-inc')?.addEventListener('click', () => {
+  const max = parseInt(document.getElementById('qty-inc').dataset.max || '99');
+  const v   = parseInt(qtyVal.textContent);
+  if (v < max) qtyVal.textContent = v + 1;
+});
+
+/* ── Add to cart ── */
+document.getElementById('btn-add-cart')?.addEventListener('click', function() {
+  const pid = this.dataset.productId;
+  const qty = parseInt(qtyVal?.textContent || '1');
+  fetch('/cart/add', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({product_id: pid, quantity: qty})
+  }).then(r=>r.json()).then(d=>{
+    if (d.ok) {
+      document.querySelectorAll('.cart-badge').forEach(b => { b.textContent = d.cart_count; b.style.display=''; });
+      showToast('Produk ditambahkan ke keranjang 🛒','success');
+    }
+  }).catch(()=>showToast('Gagal menambahkan.','danger'));
+});
+
+/* ── Buy now ── */
+document.getElementById('btn-buy-now')?.addEventListener('click', function() {
+  const pid = this.dataset.productId;
+  const qty = parseInt(qtyVal?.textContent || '1');
+  fetch('/buy-now', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({product_id: pid, quantity: qty})
+  }).then(r=>r.json()).then(d=>{
+    if (d.ok) window.location.href = d.redirect;
+  }).catch(()=>showToast('Gagal memproses.','danger'));
+});
+
+/* ── Wishlist ── */
+document.querySelectorAll('.btn-wishlist').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    fetch('/wishlist/toggle',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({product_id: btn.dataset.productId})
+    }).then(r=>r.json()).then(d=>{
+      btn.classList.toggle('active', d.action==='added');
+      btn.querySelector('i').className = d.action==='added' ? 'fas fa-heart' : 'far fa-heart';
+      showToast(d.action==='added'?'Ditambahkan ke Wishlist ❤️':'Dihapus dari Wishlist', d.action==='added'?'success':'info');
+    });
+  });
+});
+</script>
+{% endblock %}

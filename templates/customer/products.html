@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Produk{% endblock %}
+{% block page_title %}Katalog Produk{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+<div class="page-header">
+  <div>
+    {% if q %}<h1>Hasil: "<em style="color:var(--terracotta)">{{ q }}</em>"</h1><p>{{ total }} produk ditemukan</p>{% else %}<h1>Katalog Produk</h1><p>{{ total }} produk tersedia</p>{% endif %}
+  </div>
+  <div class="page-header-actions">
+    <a href="{{ url_for('wishlist') }}" class="btn btn-ghost btn-sm">
+      <i class="far fa-heart"></i> Wishlist ({{ session.get('wishlist',[])|length }})
+    </a>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<form method="GET" action="{{ url_for('products') }}">
+  <div class="filter-bar">
+    
+    <select class="form-control" name="category">
+      <option value="">Semua Kategori</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>
+        {{ get_cat_emoji(cat) }} {{ cat }}
+      </option>
+      {% endfor %}
+    </select>
+    <select class="form-control" name="sort">
+      <option value="">Urutkan</option>
+      <option value="popular"   {% if sort=='popular'   %}selected{% endif %}>Terpopuler</option>
+      <option value="rating"    {% if sort=='rating'    %}selected{% endif %}>Rating Tertinggi</option>
+      <option value="price_asc" {% if sort=='price_asc' %}selected{% endif %}>Harga Terendah</option>
+      <option value="price_desc"{% if sort=='price_desc'%}selected{% endif %}>Harga Tertinggi</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">
+      <i class="fas fa-filter"></i> Filter
+    </button>
+    {% if q or category or sort %}
+    <a href="{{ url_for('products') }}" class="btn btn-ghost btn-sm">
+      <i class="fas fa-times"></i> Reset
+    </a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Product grid -->
+{% if products %}
+<div class="product-grid">
+    {% for p in products %}
+    {% set pp = p.purchase_probability|float if p.purchase_probability is defined else 0 %}
+    {% set is_primary = p.is_primary_rec if p.is_primary_rec is defined else (pp >= 50) %}
+    <div class="product-card-new"
+         data-product-cat="{{ p.category }}"
+         onclick="window.location='/products/{{ p.product_id }}'">
+
+      <div class="product-card-img">
+        <img src="{{ get_product_image(p.product_name, p.category, image_url=p.get("image_url")) }}" 
+            alt="{{ p.product_name }}" 
+            style="width:100%; height:100%; object-fit:cover;">
+        
+        {% if is_primary %}
+          <div class="product-card-badge-tr">🎯 Rec. Utama</div>
+        {% elif p.discount_idr > 0 %}
+          <div class="product-card-badge-tr">DISKON</div>
+        {% endif %}
+        
+        <button class="btn-wl {% if p.product_id in session.get('wishlist',[]) %}active{% endif %}"
+                onclick="event.stopPropagation();toggleWishlist('{{ p.product_id }}',this)"
+                aria-label="Wishlist">
+          <i class="{% if p.product_id in session.get('wishlist',[]) %}fas{% else %}far{% endif %} fa-heart"></i>
+        </button>
+      </div>
+
+      <div class="product-card-body">
+        <div class="product-card-seller">{{ (p.seller_name or p.brand or '')|upper }}</div>
+        <div class="product-card-name">{{ p.product_name }}</div>
+        <div class="product-card-price">Rp {{ '{:,.0f}'.format(p.net_price|float).replace(',','.') }}</div>
+        <div class="product-card-meta">
+          <span style="color:#F59E0B;font-size:12px">★</span>
+          <span>{{ '%.1f'|format(p.avg_rating|float if p.avg_rating else 4.2) }}</span>
+          {% if p.total_sold %}<span>({{ p.total_sold }})</span>{% endif %}
+        </div>
+        {% if pp > 0 %}
+        <div class="match-badge">
+          <span>🤖</span> {{ '%.0f'|format(pp) }}% match
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+<div class="empty-state">
+  <i class="fas fa-search"></i>
+  <h3>Produk tidak ditemukan</h3>
+  <p>Coba kata kunci atau kategori lain.</p>
+</div>
+{% endif %}
+{% endblock %}

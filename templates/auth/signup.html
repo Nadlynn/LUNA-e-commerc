@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Daftar{% endblock %}
+
+{% block auth_content %}
+<div class="login-page">
+  <div class="login-left">
+    <div class="login-brand-mark">🌿</div>
+    <h1 class="login-big-title">LUN<span style="color:var(--terracotta)">A</span></h1>
+    <p class="login-tagline">Bergabunglah hari ini</p>
+    <div class="login-features">
+      <div class="login-feat"><i class="fas fa-user-plus"></i> Daftar gratis</div>
+      <div class="login-feat"><i class="fas fa-robot"></i> Rekomendasi personal AI</div>
+      <div class="login-feat"><i class="fas fa-shield-alt"></i> Data aman & terenkripsi</div>
+      <div class="login-feat"><i class="fas fa-store"></i> Jual atau beli produk lokal</div>
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="login-form-box">
+      <h2>Buat Akun Baru</h2>
+      <p>Sudah punya akun? <a href="{{ url_for('login') }}" style="color:var(--terracotta)">Login di sini</a></p>
+
+      <form method="POST" action="{{ url_for('signup') }}">
+        <div class="form-group">
+          <label class="form-label">Nama Lengkap</label>
+          <div class="input-wrap"><i class="fas fa-user"></i>
+            <input class="form-control" type="text" name="name" placeholder="Nama lengkap" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <div class="input-wrap"><i class="fas fa-at"></i>
+            <input class="form-control" type="text" name="username" placeholder="username unik" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <div class="input-wrap"><i class="fas fa-envelope"></i>
+            <input class="form-control" type="email" name="email" placeholder="email@contoh.com"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap"><i class="fas fa-lock"></i>
+            <input class="form-control" type="password" name="password" placeholder="Min. 6 karakter" required minlength="6"/>
+            <button type="button" class="pw-toggle fas fa-eye"></button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Daftar sebagai</label>
+            <select class="form-control" name="role">
+              <option value="customer">Pembeli (Customer)</option>
+              <option value="seller">Penjual (Seller)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Provinsi</label>
+            <select class="form-control" name="province">
+              <option value="">— Pilih Provinsi —</option>
+              {% for prov in provinces %}
+              <option value="{{ prov }}">{{ prov }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;margin-top:8px">
+          <i class="fas fa-user-plus"></i> BUAT AKUN
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

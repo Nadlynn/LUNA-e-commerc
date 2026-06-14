@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Beranda{% endblock %}
+
+{% block breadcrumb %}
+<span class="bc-item"><i class="fa-solid fa-house-chimney"></i> Beranda</span>
+{% endblock %}
+
+{% block content %}
+<section class="hero-section" aria-labelledby="heroTitle">
+  <div class="hero-content">
+    <div class="hero-badge"><i class="fa-solid fa-satellite-dish"></i> Real-Time Analytics</div>
+    <h1 id="heroTitle" class="hero-title">
+      Pantau <span class="gradient-text">Jaringan Logistik</span><br />Indonesia Anda
+    </h1>
+    <p class="hero-sub">Platform analitik cerdas untuk manajemen pesanan, inventori, dan kinerja pengiriman secara terpusat.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-boxes-stacked"></i> Jelajahi Produk
+      </a>
+      {% if not user %}
+      <a href="{{ url_for('login') }}" class="btn btn-ghost btn-lg">
+        <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
+      </a>
+      {% else %}
+      <a href="{{ url_for('admin_dashboard') if user.role == 'admin' else url_for('seller_dashboard') if user.role == 'seller' else url_for('profile') }}" class="btn btn-ghost btn-lg">
+        <i class="fa-solid fa-gauge-high"></i> Dashboard
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="orbit-rings">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="orbit-center"><i class="fa-solid fa-satellite-dish"></i></div>
+      <div class="orbit-dot d1"><i class="fa-solid fa-truck-fast"></i></div>
+      <div class="orbit-dot d2"><i class="fa-solid fa-box"></i></div>
+      <div class="orbit-dot d3"><i class="fa-solid fa-store"></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- KPI Cards -->
+<section class="kpi-section" aria-labelledby="kpiTitle">
+  <h2 id="kpiTitle" class="section-title">Ringkasan Performa</h2>
+  <div class="kpi-grid">
+    <article class="kpi-card kpi-card--primary">
+      <div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" data-count="{{ kpi.total_orders }}">0</div>
+        <div class="kpi-label">Total Pesanan</div>
+      </div>
+      <div class="kpi-trend up"><i class="fa-solid fa-arrow-trend-up"></i> +12%</div>
+    </article>
+    <article class="kpi-card kpi-card--success">
+      <div class="kpi-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ kpi.total_revenue | rupiah }}</div>
+        <div class="kpi-label">Total Pendapatan</div>
+      </div>
+      <div class="kpi-trend up"><i class="fa-solid fa-arrow-trend-up"></i> +8.4%</div>
+    </article>
+    <article class="kpi-card kpi-card--warning">
+      <div class="kpi-icon"><i class="fa-solid fa-star"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" data-count="{{ kpi.avg_rating }}">0</div>
+        <div class="kpi-label">Rata-rata Rating</div>
+      </div>
+      <div class="kpi-trend up"><i class="fa-solid fa-arrow-trend-up"></i> +0.3</div>
+    </article>
+    <article class="kpi-card kpi-card--info">
+      <div class="kpi-icon"><i class="fa-solid fa-store"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" data-count="{{ kpi.total_sellers }}">0</div>
+        <div class="kpi-label">Total Seller</div>
+      </div>
+      <div class="kpi-trend up"><i class="fa-solid fa-arrow-trend-up"></i> +5</div>
+    </article>
+    <article class="kpi-card kpi-card--purple">
+      <div class="kpi-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" data-count="{{ kpi.total_products }}">0</div>
+        <div class="kpi-label">Jenis Produk</div>
+      </div>
+      <div class="kpi-trend neutral"><i class="fa-solid fa-minus"></i> Stabil</div>
+    </article>
+    <article class="kpi-card kpi-card--teal">
+      <div class="kpi-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ kpi.delivered_pct }}%</div>
+        <div class="kpi-label">Terkirim</div>
+      </div>
+      <div class="kpi-trend up"><i class="fa-solid fa-arrow-trend-up"></i> Baik</div>
+    </article>
+  </div>
+</section>
+
+<!-- Category chart + Top Products -->
+<section class="dashboard-row" aria-labelledby="featuredTitle">
+  <article class="card chart-card" aria-labelledby="catChartTitle">
+    <header class="card-header">
+      <h3 id="catChartTitle">Distribusi Kategori</h3>
+      <span class="badge badge-accent">Revenue</span>
+    </header>
+    <div class="chart-wrap">
+      <canvas id="categoryChart" aria-label="Distribusi revenue per kategori"></canvas>
+    </div>
+  </article>
+
+  <article class="card top-products-card" aria-labelledby="featuredTitle">
+    <header class="card-header">
+      <h3 id="featuredTitle">Produk Terlaris</h3>
+      <a href="{{ url_for('products') }}" class="link-more">Lihat Semua <i class="fa-solid fa-arrow-right"></i></a>
+    </header>
+    <ul class="product-list" role="list">
+      {% for p in top_products %}
+      <li class="product-list__item">
+        <div class="product-list__rank">{{ loop.index }}</div>
+        <div class="product-list__info">
+          <strong>{{ p.product_name }}</strong>
+          <span class="product-list__cat">{{ p.category }}</span>
+        </div>
+        <div class="product-list__meta">
+          <span class="product-list__revenue">{{ p.revenue | rupiah }}</span>
+          <span class="star-rating">
+            <i class="fa-solid fa-star"></i> {{ '%.1f' % p.avg_rating }}
+          </span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Category doughnut chart
+  const catData = {{ cat_dist | safe }};
+  const catLabels = Object.keys(catData);
+  const catValues = Object.values(catData);
+
+  const catCtx = document.getElementById('categoryChart');
+  if (catCtx) {
+    new Chart(catCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catValues,
+          backgroundColor: [
+            '#6EE7F7','#A78BFA','#FCD34D','#34D399','#F87171',
+            '#FB923C','#60A5FA','#E879F9','#4ADE80','#FACC15'
+          ],
+          borderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: { position: 'bottom', labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(), font: { family: 'DM Sans', size: 12 }, padding: 16 } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${Number(ctx.raw).toLocaleString('id-ID', {style:'currency',currency:'IDR',minimumFractionDigits:0})}` } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

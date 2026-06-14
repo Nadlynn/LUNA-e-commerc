@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi Penjual{% endblock %}
+{% block page_title %}Manajemen Penjual{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Penjual & UMKM</h1><p>Verifikasi dan kelola akun penjual</p></div>
+  <div class="page-header-actions">
+    <span class="badge badge-sage">{{ counts.all }} Penjual</span>
+    <span class="badge badge-warning">{{ counts.pending }} Pending</span>
+    <span class="badge badge-danger">{{ counts.rejected }} Ditolak</span>
+  </div>
+</div>
+
+{# Tab filter #}
+<div style="display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap">
+  {% for status_val, label, cls in [('','Semua','badge-neutral'),('verified','Terverifikasi','badge-sage'),('pending','Menunggu','badge-warning'),('rejected','Ditolak','badge-danger')] %}
+  <a href="{{ '/admin/sellers' }}?status={{ status_val }}"
+     class="btn {% if status_filter==status_val %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+    {{ label }}
+    <span class="badge {{ cls }}" style="margin-left:4px">
+      {% if status_val=='' %}{{ counts.all }}{% elif status_val=='verified' %}{{ counts.verified }}{% elif status_val=='pending' %}{{ counts.pending }}{% else %}{{ counts.rejected }}{% endif %}
+    </span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nama Toko</th><th>Pemilik</th><th>Provinsi</th><th>Kategori</th><th>Status</th><th>Bergabung</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for s in sellers %}
+          <tr>
+            <td class="td-mono">{{ s.id }}</td>
+            <td class="td-primary">{{ s.name }}</td>
+            <td style="font-size:13px">{{ s.owner }}</td>
+            <td style="font-size:13px">{{ s.province }}</td>
+            <td><span class="badge badge-neutral">{{ s.category }}</span></td>
+            <td>
+              <span class="status-chip
+                {% if s.status=='verified' %}chip-verified
+                {% elif s.status=='pending' %}chip-pending
+                {% elif s.status=='rejected' %}chip-blocked
+                {% else %}chip-pending{% endif %}">
+                {% if s.status=='verified' %}&#10003; Terverifikasi
+                {% elif s.status=='pending' %}&#9203; Menunggu
+                {% elif s.status=='rejected' %}&#10007; Ditolak
+                {% else %}{{ s.status }}{% endif %}
+              </span>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted)">{{ s.joined|dateformat }}</td>
+            <td>
+              <div class="action-btns">
+                {% if s.status == 'pending' %}
+                {# Verify #}
+                <form method="POST" action="{{ url_for('admin_seller_action') }}" style="display:inline">
+                  <input type="hidden" name="seller_id" value="{{ s.id }}"/>
+                  <input type="hidden" name="action" value="verify"/>
+                  <button type="submit" class="btn btn-success btn-sm" title="Verifikasi">
+                    <i class="fas fa-check-circle"></i> Verifikasi
+                  </button>
+                </form>
+                {# Reject #}
+                <form method="POST" action="{{ url_for('admin_seller_action') }}" style="display:inline">
+                  <input type="hidden" name="seller_id" value="{{ s.id }}"/>
+                  <input type="hidden" name="action" value="reject"/>
+                  <button type="submit" class="btn btn-danger btn-sm" title="Tolak"
+                          onclick="return confirm('Tolak pendaftaran {{ s.name }}?')">
+                    <i class="fas fa-times-circle"></i> Tolak
+                  </button>
+                </form>
+                {% elif s.status == 'verified' %}
+                <form method="POST" action="{{ url_for('admin_seller_action') }}" style="display:inline">
+                  <input type="hidden" name="seller_id" value="{{ s.id }}"/>
+                  <input type="hidden" name="action" value="suspend"/>
+                  <button type="submit" class="btn btn-ghost btn-sm" title="Suspend"
+                          onclick="return confirm('Suspend toko {{ s.name }}?')">
+                    <i class="fas fa-pause-circle"></i> Suspend
+                  </button>
+                </form>
+                {% else %}
+                <form method="POST" action="{{ url_for('admin_seller_action') }}" style="display:inline">
+                  <input type="hidden" name="seller_id" value="{{ s.id }}"/>
+                  <input type="hidden" name="action" value="verify"/>
+                  <button type="submit" class="btn btn-success btn-sm" title="Aktifkan kembali">
+                    <i class="fas fa-redo"></i> Aktifkan
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted" style="padding:32px">Tidak ada penjual ditemukan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

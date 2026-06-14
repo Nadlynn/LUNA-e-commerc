@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Model Rekomendasi AI{% endblock %}
+{% block page_title %}Model Rekomendasi AI{% endblock %}
+
+{% block content %}
+
+{# ── KPI Overview ── #}
+<div class="stats-grid" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-icon tc"><i class="fas fa-database"></i></div>
+    <div>
+      <div class="stat-label">Total Data Rekomendasi</div>
+      <div class="stat-value">{{ stats.total_rek|int }}</div>
+      <div class="stat-sub">entri dalam model</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sage"><i class="fas fa-chart-line"></i></div>
+    <div>
+      <div class="stat-label">Avg. Purchase Probability</div>
+      <div class="stat-value">{{ stats.avg_pp }}%</div>
+      <div class="stat-sub">rata-rata seluruh user</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sand"><i class="fas fa-project-diagram"></i></div>
+    <div>
+      <div class="stat-label">Graph Similarity Score</div>
+      <div class="stat-value">{{ stats.avg_gs }}%</div>
+      <div class="stat-sub">rata-rata similarity</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon warn"><i class="fas fa-user-cog"></i></div>
+    <div>
+      <div class="stat-label">Personalization Factor</div>
+      <div class="stat-value">{{ stats.avg_pf }}%</div>
+      <div class="stat-sub">rata-rata personalisasi</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px">
+
+  {# ── Distribusi Probabilitas ── #}
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-pie" style="color:var(--terracotta);margin-right:8px"></i>Distribusi Probabilitas Pembelian</h3></div>
+    <div class="card-body">
+      {% set total_d = (stats.dist.high + stats.dist.med + stats.dist.low) or 1 %}
+      <div style="display:flex;flex-direction:column;gap:14px">
+
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+            <span style="color:var(--success);font-weight:600"><i class="fas fa-circle" style="font-size:8px;margin-right:6px"></i>Tinggi (≥70%)</span>
+            <span style="font-weight:600">{{ stats.dist.high }} <span style="color:var(--text-muted);font-weight:400">({{ ((stats.dist.high / total_d)*100)|round(1) }}%)</span></span>
+          </div>
+          <div style="background:var(--cream);border-radius:4px;height:10px;overflow:hidden">
+            <div style="width:{{ ((stats.dist.high/total_d)*100)|round(0) }}%;background:var(--success);height:100%;border-radius:4px;transition:width .6s"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+            <span style="color:var(--warning);font-weight:600"><i class="fas fa-circle" style="font-size:8px;margin-right:6px"></i>Sedang (40–69%)</span>
+            <span style="font-weight:600">{{ stats.dist.med }} <span style="color:var(--text-muted);font-weight:400">({{ ((stats.dist.med / total_d)*100)|round(1) }}%)</span></span>
+          </div>
+          <div style="background:var(--cream);border-radius:4px;height:10px;overflow:hidden">
+            <div style="width:{{ ((stats.dist.med/total_d)*100)|round(0) }}%;background:var(--warning);height:100%;border-radius:4px;transition:width .6s"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+            <span style="color:var(--danger);font-weight:600"><i class="fas fa-circle" style="font-size:8px;margin-right:6px"></i>Rendah (&lt;40%)</span>
+            <span style="font-weight:600">{{ stats.dist.low }} <span style="color:var(--text-muted);font-weight:400">({{ ((stats.dist.low / total_d)*100)|round(1) }}%)</span></span>
+          </div>
+          <div style="background:var(--cream);border-radius:4px;height:10px;overflow:hidden">
+            <div style="width:{{ ((stats.dist.low/total_d)*100)|round(0) }}%;background:var(--danger);height:100%;border-radius:4px;transition:width .6s"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--sand)">
+        <div style="font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px">Federated Cluster</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          {% for cl in stats.clusters %}
+          <span class="badge badge-neutral" style="font-size:11px">
+            Cluster {{ cl.federated_cluster_id }}: <strong>{{ cl.c }}</strong>
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Top Produk Rekomendasi ── #}
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);margin-right:8px"></i>Top Produk Berdasarkan Model</h3></div>
+    <div class="card-body" style="padding:0">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:var(--cream)">
+            <th style="padding:8px 16px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);text-align:left">#</th>
+            <th style="padding:8px 16px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);text-align:left">Produk</th>
+            <th style="padding:8px 16px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);text-align:right">Avg PP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in stats.top_prods %}
+          <tr style="border-bottom:1px solid var(--sand)">
+            <td style="padding:8px 16px;font-size:12px;color:var(--text-muted)">{{ loop.index }}</td>
+            <td style="padding:8px 16px">
+              <div style="font-size:13px;font-weight:500">{{ p.product_name }}</div>
+              <div style="font-size:10px;color:var(--text-muted)">{{ p.nama_kategori }}</div>
+            </td>
+            <td style="padding:8px 16px;text-align:right">
+              <span class="badge {% if p.avg_pp >= 0.7 %}badge-success{% elif p.avg_pp >= 0.4 %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ (p.avg_pp * 100)|round(1) }}%
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{# ── Arsitektur Model ── #}
+<div class="card" style="margin-bottom:24px">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-sitemap" style="color:var(--sage);margin-right:8px"></i>Arsitektur Model Rekomendasi</h3></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+
+      {% for model in [
+        ('Content-Based Filtering','fa-file-alt','tc','TF-IDF + Cosine Similarity antar produk berdasarkan nama, kategori, dan subkategori.'),
+        ('Collaborative Filtering','fa-users','sage','User-User Similarity matrix (Pearson/Cosine) dari riwayat pembelian & wishlist.'),
+        ('Hybrid Scoring','fa-layer-group','sand','Kombinasi weighted: 50% content + 30% collab + 20% skor kontekstual.'),
+        ('Federated Learning','fa-network-wired','warn','Bobot global_model_weight & local_model_accuracy dari simulasi federated cluster per user.')
+      ] %}
+      <div style="background:var(--cream);border:1px solid var(--sand);border-radius:4px;padding:16px">
+        <div style="width:36px;height:36px;background:var(--{{ model[2] }}-dim, var(--cream));color:var(--{{ model[2] }});display:flex;align-items:center;justify-content:center;border-radius:4px;margin-bottom:12px">
+          <i class="fas {{ model[1] }}"></i>
+        </div>
+        <div style="font-size:12px;font-weight:600;margin-bottom:6px">{{ model[0] }}</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6">{{ model[3] }}</div>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <div style="margin-top:16px;padding:12px 16px;background:var(--cream);border-left:3px solid var(--terracotta);border-radius:2px">
+      <div style="font-size:11px;color:var(--text-muted)">
+        <strong style="color:var(--olive)">Pipeline:</strong>
+        Input User → Ambil riwayat order & wishlist → Hitung Content Score (cosine_similarity.pkl) + Collab Score (user_similarity.pkl) → Weighted Hybrid → Personalization Factor → Purchase Probability → Rekomendasi Utama jika PP ≥ 50%
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Demo / Lookup ── #}
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><i class="fas fa-search" style="color:var(--terracotta);margin-right:8px"></i>Cek Skor Rekomendasi</h3></div>
+  <div class="card-body">
+    <form method="POST">
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">User ID</label>
+          <input class="form-control" type="text" name="user_id"
+                 value="{{ result.user_id if result else 'U0001' }}" placeholder="Contoh: U0001" required>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Product ID</label>
+          <input class="form-control" type="text" name="product_id"
+                 value="{{ result.product_id if result else 'P0001' }}" placeholder="Contoh: P0001" required>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-calculator"></i> Hitung Skor</button>
+      </div>
+    </form>
+
+    {% if result %}
+    <div style="margin-top:24px;border-top:1px solid var(--sand);padding-top:20px">
+      {% if result.product %}
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;background:var(--cream);padding:14px;border-radius:4px">
+        <div style="width:48px;height:48px;background:var(--sand);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>
+        <div>
+          <div style="font-weight:600;font-size:15px">{{ result.product.product_name }}</div>
+          <div style="font-size:12px;color:var(--text-muted)">
+            {{ result.product.nama_kategori }} · {{ result.product.nama_subkategori }} ·
+            <strong>{{ result.product.price_idr|rupiah }}</strong>
+          </div>
+        </div>
+        <div style="margin-left:auto">
+          <span class="badge {{ 'badge-success' if result.rek and result.rek.purchase_probability >= 0.5 else 'badge-warning' }}">
+            {{ 'Rekomendasi Utama' if result.rek and result.rek.purchase_probability >= 0.5 else 'Hasil Filter' }}
+          </span>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if result.rek %}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+
+        {% for label, val, icon, color in [
+          ('Purchase Probability', (result.rek.purchase_probability * 100)|round(1)|string + '%', 'fa-chart-line', 'tc'),
+          ('Graph Similarity', (result.rek.graph_similarity_score * 100)|round(1)|string + '%', 'fa-project-diagram', 'sage'),
+          ('Personalization Factor', (result.rek.personalization_factor * 100)|round(1)|string + '%', 'fa-user-cog', 'warn'),
+          ('Local Model Accuracy', (result.rek.local_model_accuracy * 100)|round(1)|string + '%', 'fa-microchip', 'sand'),
+          ('Global Model Weight', (result.rek.global_model_weight * 100)|round(1)|string + '%', 'fa-globe', 'sage'),
+          ('Federated Cluster', result.rek.federated_cluster_id, 'fa-network-wired', 'tc')
+        ] %}
+        <div style="background:var(--cream);border:1px solid var(--sand);border-radius:4px;padding:14px">
+          <div style="font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">
+            <i class="fas {{ icon }}" style="margin-right:4px;color:var(--{{ color }})"></i>{{ label }}
+          </div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--olive)">{{ val }}</div>
+          {% if '%' in val|string %}
+          <div style="background:var(--sand);border-radius:4px;height:4px;margin-top:8px;overflow:hidden">
+            <div style="width:{{ val|replace('%','') }}%;background:var(--terracotta);height:100%;border-radius:4px"></div>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:32px">
+        <i class="fas fa-search"></i>
+        <h3>Data tidak ditemukan</h3>
+        <p>Kombinasi User ID <strong>{{ result.user_id }}</strong> dan Product ID <strong>{{ result.product_id }}</strong> belum ada di tabel rekomendasi.</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% endblock %}

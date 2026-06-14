@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Wishlist Saya{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="fa-solid fa-heart"></i> Wishlist Saya</h1>
+  <p class="page-sub">{{ items | length }} produk tersimpan</p>
+</div>
+
+{% if items %}
+<div class="product-grid">
+  {% for item in items %}
+  <article class="product-card" data-product="{{ item.product_name }}">
+    <div class="product-card__img-wrap">
+      <div class="product-card__img-placeholder"><i class="fa-solid fa-box-open"></i></div>
+      <button class="wishlist-btn wishlist-btn--active" data-product="{{ item.product_name }}" aria-label="Hapus dari wishlist">
+        <i class="fa-solid fa-heart"></i>
+      </button>
+    </div>
+    <div class="product-card__body">
+      <span class="product-card__cat">{{ item.category }}</span>
+      <h3 class="product-card__name">{{ item.product_name }}</h3>
+      <div class="product-card__meta">
+        <span class="product-card__price">{{ item.unit_price | rupiah }}</span>
+        <span class="star-inline">{{ item.rating }}<i class="fa-solid fa-star"></i></span>
+      </div>
+      <div class="product-card__seller"><i class="fa-solid fa-store"></i> {{ item.seller_name }}</div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-page">
+  <i class="fa-solid fa-heart-crack"></i>
+  <h3>Wishlist Masih Kosong</h3>
+  <p>Temukan produk favorit Anda dan klik ikon ♥ untuk menyimpannya.</p>
+  <a href="{{ url_for('products') }}" class="btn btn-primary">Jelajahi Produk</a>
+</div>
+{% endif %}
+{% endblock %}

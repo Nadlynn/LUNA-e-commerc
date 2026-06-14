@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Monitor Landing{% endblock %}
+{% block page_title %}Monitor Landing Page{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali</button>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>Monitor Landing Page</h1>
+    <p>Preview live landing page LUNA yang dilihat oleh pengunjung baru</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="/preview" target="_blank" class="btn btn-ghost btn-sm"><i class="fas fa-external-link-alt"></i> Buka Tab Baru</a>
+    <button class="btn btn-primary btn-sm" onclick="document.getElementById('landing-frame').src=document.getElementById('landing-frame').src">
+      <i class="fas fa-sync-alt"></i> Refresh
+    </button>
+  </div>
+</div>
+
+{# Stats #}
+<div class="stats-grid" style="margin-bottom:24px">
+  {% for icon, label, val, cls in [
+    ('fa-eye','Page Views','2,847','tc'),
+    ('fa-clock','Avg. Time','2m 14s','sage'),
+    ('fa-sign-in-alt','Konversi Login','34.2%','warn'),
+    ('fa-mobile-alt','Mobile Traffic','58%','info'),
+  ] %}
+  <div class="stat-card">
+    <div class="stat-icon {{ cls }}"><i class="fas {{ icon }}"></i></div>
+    <div><div class="stat-label">{{ label }}</div><div class="stat-value">{{ val }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+
+{# Device switcher #}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">🖥 Preview Landing Page (Live)</h3>
+    <div style="display:flex;gap:6px">
+      {% for w, label, icon in [('100%','Desktop','fa-desktop'),('768px','Tablet','fa-tablet-alt'),('390px','Mobile','fa-mobile-alt')] %}
+      <button class="btn btn-ghost btn-sm device-btn" data-width="{{ w }}"
+              onclick="setWidth('{{ w }}',this)"
+              {% if w=='100%' %}style="border-color:var(--terracotta);color:var(--terracotta)"{% endif %}>
+        <i class="fas {{ icon }}"></i> {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card-body" style="padding:0">
+    <div style="background:var(--bg-elevated);padding:12px;border-bottom:1px solid var(--sand)">
+      <div style="background:var(--bg-card);border:1px solid var(--sand);border-radius:2px;padding:8px 12px;display:flex;align-items:center;gap:8px;max-width:360px">
+        <i class="fas fa-lock" style="font-size:11px;color:var(--success)"></i>
+        <span style="font-size:12px;color:var(--text-muted)">192.168.x.x:5000 → Landing Page</span>
+      </div>
+    </div>
+    {# iframe showing the ACTUAL landing page (/), not admin dashboard #}
+    <div id="frame-wrap" style="width:100%;overflow:hidden;transition:all .3s;display:flex;justify-content:center;background:#f0ede6">
+      <iframe id="landing-frame"
+              src="/preview"
+              style="width:100%;height:700px;border:none;display:block;transition:width .3s;background:#fff"
+              title="Luna Landing Page Preview"
+              sandbox="allow-scripts allow-same-origin">
+      </iframe>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setWidth(w, btn) {
+  const frame = document.getElementById('landing-frame');
+  const wrap  = document.getElementById('frame-wrap');
+  frame.style.width = w;
+  document.querySelectorAll('.device-btn').forEach(b => {
+    b.style.borderColor = ''; b.style.color = '';
+  });
+  if (btn) { btn.style.borderColor = 'var(--terracotta)'; btn.style.color = 'var(--terracotta)'; }
+}
+</script>
+{% endblock %}

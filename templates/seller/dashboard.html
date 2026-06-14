@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Toko{% endblock %}
+{% block page_title %}Dashboard Toko{% endblock %}
+
+{% block content %}
+{# KPI Cards #}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon tc"><i class="fas fa-shopping-bag"></i></div>
+    <div>
+      <div class="stat-label">Total Pesanan</div>
+      <div class="stat-value">{{ total_orders }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sage"><i class="fas fa-money-bill-wave"></i></div>
+    <div>
+      <div class="stat-label">Total Pendapatan</div>
+      <div class="stat-value">{{ total_revenue|rupiah }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sand"><i class="fas fa-boxes"></i></div>
+    <div>
+      <div class="stat-label">Produk Aktif</div>
+      <div class="stat-value">{{ total_products }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon warn"><i class="fas fa-star"></i></div>
+    <div>
+      <div class="stat-label">Rating Toko</div>
+      <div class="stat-value">{{ avg_rating }}</div>
+      <div class="stat-sub">dari 5 bintang</div>
+    </div>
+  </div>
+</div>
+
+{# Tabs #}
+<div class="seller-tabs" id="seller-tab-bar">
+  <button class="seller-tab-btn active" data-tab="stab-inventory">
+    <i class="fas fa-boxes"></i> Kelola Produk
+  </button>
+</div>
+
+{# Kelola Produk #}
+<div class="seller-tab-panel active" id="stab-inventory">
+  <div class="page-header" style="margin-bottom:14px">
+    <div>
+      <h3 style="font-family:var(--font-display);font-size:18px">Daftar Produk</h3>
+      <p style="font-size:13px;color:var(--text-muted)">Kelola dan perbarui informasi produk Anda</p>
+    </div>
+    <a href="/seller/products/add" class="btn btn-primary btn-sm">
+      <i class="fas fa-plus"></i> Tambah Produk
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-body" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Terjual</th><th>Rating</th><th>Aksi</th></tr>
+          </thead>
+          <tbody>
+            {% for p in inventory %}
+            <tr>
+              <td class="td-primary" style="max-width:200px">{{ p.product_name }}</td>
+              <td><span class="badge badge-neutral">{{ p.category or p.get('nama_kategori','') or '-' }}</span></td>
+              <td style="font-weight:600;color:var(--terracotta)">
+                {{ (p.price_idr if p.price_idr else (p.price * 1000000 if p.price else 0))|int|rupiah }}
+              </td>
+              <td>{{ p.stock }}</td>
+              <td>{{ p.sold|default(0) }}</td>
+              <td>{{ p.rating|default(0) }}</td>
+              <td>
+                {# Tombol edit → redirect ke halaman edit lengkap #}
+                <a href="/seller/products/edit/{{ p.product_id }}" class="btn btn-ghost btn-sm" title="Edit Produk">
+                  <i class="fas fa-edit"></i> Edit
+                </a>
+                <form method="POST" action="/seller/products/delete/{{ p.product_id }}" style="display:inline"
+                      onsubmit="return confirm('Hapus produk {{ p.product_name }}?')">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Hapus">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Edit Produk{% endblock %}
+{% block page_title %}Edit Produk{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;margin:0 auto">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Edit: {{ product.product_name }}</h3>
+      <a href="/seller" class="btn btn-ghost btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali
+      </a>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="/seller/products/edit/{{ product.product_id }}" enctype="multipart/form-data">
+
+        <div class="form-group">
+          <label class="form-label">Foto Produk</label>
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+            <img id="img-preview"
+                 src="{{ product.image_url if product.image_url else get_product_image(product.product_name, product.category) }}"
+                 style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--sand)">
+            <div>
+              <input type="file" id="img-input" name="image" accept="image/*" style="display:none"
+                     onchange="previewImg(this)">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('img-input').click()">
+                <i class="fas fa-camera"></i> Ganti Foto
+              </button>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px">JPG/PNG, maks 5MB</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nama Produk</label>
+          <input class="form-control" type="text" name="name"
+                 value="{{ product.product_name }}" required/>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Harga (Rp)</label>
+            <div class="input-wrap"><i class="fas fa-tag"></i>
+              {# Gunakan price_idr (harga asli dalam rupiah) #}
+              <input class="form-control" type="number" name="price"
+                     value="{{ product.price_idr or 0 }}" min="0" required/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Diskon (Rp)</label>
+            <div class="input-wrap"><i class="fas fa-percent"></i>
+              <input class="form-control" type="number" name="discount"
+                     value="{{ product.discount_idr or 0 }}" min="0"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-control" name="category" id="cat-select"
+                    onchange="updateSubcat(this.value)">
+              <option value="">-- Pilih Kategori --</option>
+              {% for cat in categories %}
+              <option value="{{ cat }}"
+                {% if product.category == cat or product.nama_kategori == cat %}selected{% endif %}>
+                {{ get_cat_emoji(cat) }} {{ cat }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sub-Kategori</label>
+            <select class="form-control" name="subcategory" id="subcat-select">
+              <option value="">-- Pilih Sub-Kategori --</option>
+              {# Diisi dinamis oleh JS #}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Stok</label>
+          <input class="form-control" type="number" name="stock"
+                 value="{{ product.stock }}" min="0"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Deskripsi</label>
+          <textarea class="form-control" name="description" rows="3"
+                    style="resize:vertical">{{ product.description or '' }}</textarea>
+        </div>
+
+        <div class="d-flex gap-12 mt-16">
+          <a href="/seller" class="btn btn-ghost">Batal</a>
+          <button type="submit" class="btn btn-primary flex-1" style="justify-content:center">
+            <i class="fas fa-save"></i> Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewImg(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => document.getElementById('img-preview').src = e.target.result;
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+// Data subkategori dari server
+const SUBCATEGORIES = {{ subcategories | tojson }};
+const currentSubcat = "{{ product.nama_subkategori or product.subcategory or '' }}";
+
+function updateSubcat(cat) {
+  const sel = document.getElementById('subcat-select');
+  sel.innerHTML = '<option value="">-- Pilih Sub-Kategori --</option>';
+  const subs = SUBCATEGORIES[cat] || [];
+  subs.forEach(function(s) {
+    const opt = document.createElement('option');
+    opt.value = s;
+    opt.textContent = s;
+    if (s === currentSubcat) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// Inisialisasi saat halaman load
+(function() {
+  const catSel = document.getElementById('cat-select');
+  if (catSel && catSel.value) {
+    updateSubcat(catSel.value);
+  }
+})();
+</script>
+{% endblock %}

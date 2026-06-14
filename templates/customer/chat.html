@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Pesan & Bantuan{% endblock %}
+{% block page_title %}Customer Service{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+<div style="max-width:720px;margin:0 auto">
+
+  {# Header card #}
+  <div class="card mb-16" style="border-top:3px solid var(--tc)">
+    <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:18px 22px">
+      <div style="width:52px;height:52px;border-radius:50%;
+                  background:linear-gradient(135deg,var(--tc),var(--tc-d));
+                  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">
+        🌿
+      </div>
+      <div>
+        <div style="font-family:var(--font-h);font-size:16px;font-weight:700">Admin LUNA</div>
+        <div style="font-size:12px;color:var(--text-muted)">Customer Service · Biasanya membalas dalam beberapa menit</div>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success)">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--success)"></div>
+        Online
+      </div>
+    </div>
+  </div>
+
+  {# Chat window #}
+  <div class="card" style="height:520px;display:flex;flex-direction:column">
+
+    {# Messages area #}
+    <div id="chat-messages" style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px">
+      {# Welcome message #}
+      <div style="text-align:center;font-size:12px;color:var(--text-muted);padding:8px 0">
+        <span style="background:var(--bg-elevated);padding:4px 12px;border-radius:var(--r-pill)">
+          💬 Mulai percakapan dengan Admin LUNA
+        </span>
+      </div>
+
+      {% for msg in messages %}
+      {% set is_sent = msg.from == session['user']['username'] %}
+      <div style="display:flex;gap:8px;max-width:80%;{% if is_sent %}align-self:flex-end;flex-direction:row-reverse{% endif %}">
+        <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;margin-top:4px;
+                    background:{% if is_sent %}var(--olive-dim){% else %}var(--tc-dim){% endif %};
+                    {% if is_sent %}color:var(--olive){% else %}color:var(--tc){% endif %};
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:12px;font-weight:700">
+          {{ msg.name[0]|upper }}
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;
+                      {% if is_sent %}text-align:right{% endif %}">
+            {{ msg.name }} · {{ msg.ts }}
+          </div>
+          <div style="{% if is_sent %}background:var(--tc);color:#fff{% else %}background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary){% endif %};
+                      border-radius:{% if is_sent %}18px 18px 4px 18px{% else %}18px 18px 18px 4px{% endif %};
+                      padding:10px 14px;font-size:13.5px;line-height:1.55;max-width:380px">
+            {{ msg.text }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div id="typing-indicator" style="display:none;font-size:12px;color:var(--text-muted);
+            padding-left:40px;font-style:italic">
+        Admin sedang mengetik…
+      </div>
+    </div>
+
+    {# Input area #}
+    <div style="border-top:1px solid var(--border);padding:14px 18px;
+                background:var(--bg-elevated);display:flex;align-items:center;gap:10px">
+      <input type="text" id="chat-msg-input" class="form-control"
+             placeholder="Ketik pesan Anda…"
+             style="border-radius:var(--r-pill)"
+             onkeydown="if(event.key==='Enter')sendChatMsg()"/>
+      <button class="btn btn-primary" onclick="sendChatMsg()" style="border-radius:50%;width:42px;height:42px;padding:0;justify-content:center">
+        <i class="fas fa-paper-plane" style="font-size:14px"></i>
+      </button>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--text-muted)">
+    <i class="fas fa-shield-alt" style="color:var(--success)"></i>
+    Pesan Anda bersifat pribadi dan hanya dapat dibaca oleh Admin LUNA
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-scroll to bottom
+function scrollBottom() {
+  const el = document.getElementById('chat-messages');
+  if (el) el.scrollTop = el.scrollHeight;
+}
+scrollBottom();
+
+async function sendChatMsg() {
+  const input = document.getElementById('chat-msg-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.disabled = true;
+
+  // Optimistic render
+  appendMsg({ from:'{{ session["user"]["username"] }}', name:'{{ session["user"]["name"] }}',
+    text, ts: new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) }, true);
+
+  try {
+    const res  = await fetch('/chat/send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await res.json();
+    if (!data.ok) showToast('Gagal mengirim pesan.','danger');
+    else {
+      // Simulate admin typing
+      document.getElementById('typing-indicator').style.display = 'block';
+      scrollBottom();
+      setTimeout(() => {
+        document.getElementById('typing-indicator').style.display = 'none';
+        // Auto-reply for demo
+        appendMsg({
+          from:'admin', name:'Admin LUNA',
+          text: getAutoReply(text),
+          ts: new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})
+        }, false);
+      }, 1800);
+    }
+  } catch (_) { showToast('Koneksi bermasalah.','danger'); }
+  input.disabled = false;
+  input.focus();
+}
+
+function appendMsg(msg, isSent) {
+  const area = document.getElementById('chat-messages');
+  const el   = document.createElement('div');
+  el.style.cssText = `display:flex;gap:8px;max-width:80%;${isSent?'align-self:flex-end;flex-direction:row-reverse':''}`;
+  const avatarColor = isSent ? 'var(--olive-dim)' : 'var(--tc-dim)';
+  const textColor   = isSent ? 'var(--olive)' : 'var(--tc)';
+  const bubbleStyle = isSent
+    ? 'background:var(--tc);color:#fff;border-radius:18px 18px 4px 18px'
+    : 'background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:18px 18px 18px 4px';
+  el.innerHTML = `
+    <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;margin-top:4px;
+                background:${avatarColor};color:${textColor};
+                display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">
+      ${msg.name[0].toUpperCase()}
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;${isSent?'text-align:right':''}">
+        ${msg.name} · ${msg.ts}
+      </div>
+      <div style="${bubbleStyle};padding:10px 14px;font-size:13.5px;line-height:1.55;max-width:380px">
+        ${msg.text}
+      </div>
+    </div>`;
+  // Remove typing indicator then add message
+  const typing = document.getElementById('typing-indicator');
+  area.insertBefore(el, typing);
+  scrollBottom();
+}
+
+function getAutoReply(text) {
+  const t = text.toLowerCase();
+  if (t.includes('pesanan') || t.includes('order'))
+    return 'Terima kasih! Anda dapat memantau pesanan di menu Profil → Riwayat Pesanan. Apakah ada hal lain yang bisa kami bantu?';
+  if (t.includes('bayar') || t.includes('payment'))
+    return 'Untuk masalah pembayaran, silakan hubungi kami dengan menyebutkan nomor pesanan Anda. Tim kami akan segera membantu.';
+  if (t.includes('retur') || t.includes('return') || t.includes('refund'))
+    return 'Proses retur/refund membutuhkan waktu 3–5 hari kerja. Silakan lampirkan foto produk dan nomor pesanan Anda.';
+  if (t.includes('terima kasih') || t.includes('makasih'))
+    return 'Sama-sama! 😊 Senang bisa membantu. Jangan ragu untuk menghubungi kami kembali jika ada pertanyaan lain.';
+  return 'Halo! Terima kasih telah menghubungi LUNA. Pesan Anda telah kami terima dan akan segera dibalas oleh tim CS kami. Nomor antrian Anda: #' + Math.floor(Math.random()*9000+1000);
+}
+</script>
+{% endblock %}

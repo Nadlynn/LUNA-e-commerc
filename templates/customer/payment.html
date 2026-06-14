@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran{% endblock %}
+{% block page_title %}Pembayaran{% endblock %}
+
+{% block content %}
+{# Back button #}
+<div style="margin-bottom:20px">
+  <a href="/checkout" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali ke Checkout</a>
+</div>
+
+<div class="payment-page">
+
+  {# Progress steps #}
+  <div class="payment-steps">
+    {% for i,label in enumerate(['Keranjang','Checkout','Pembayaran','Selesai']) %}
+    <div class="payment-step {% if i < 2 %}done{% elif i == 2 %}active{% endif %}">
+      <div class="payment-step-num">
+        {% if i < 2 %}<i class="fas fa-check" style="font-size:8px"></i>{% else %}{{ i+1 }}{% endif %}
+      </div>{{ label }}
+    </div>
+    {% endfor %}
+  </div>
+
+  {# Timer #}
+  <div class="payment-timer">
+    <div style="flex:1">
+      <div style="font-size:11px;font-weight:500;color:var(--warning)"><i class="fas fa-hourglass-half"></i> Selesaikan pembayaran sebelum waktu habis</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:2px">Pesanan dibatalkan otomatis jika waktu habis</div>
+    </div>
+    <div class="payment-timer-count" id="payment-timer">14:59</div>
+  </div>
+
+  {# Order summary #}
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header"><h3 class="card-title">📦 Ringkasan Pesanan</h3></div>
+    <div class="card-body" style="padding:16px 20px">
+      {% for item in items %}
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sand)">
+        <div style="width:40px;height:40px;background:var(--cream);border:1px solid var(--sand);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">
+          <img src="{{ get_product_image(item.product_name, item.category, image_url=item.get("image_url")) }}" 
+            alt="{{ item.product_name }}" 
+            style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ item.product_name }}</div>
+          <div style="font-size:11px;color:var(--text-muted)">{{ item.net_price|rupiah }} × {{ item.quantity }}</div>
+        </div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:600;color:var(--olive);flex-shrink:0">{{ item.subtotal|rupiah }}</div>
+      </div>
+      {% endfor %}
+      <div style="margin-top:14px">
+        {% for label,val in [('Subtotal',subtotal|rupiah),('Ongkos Kirim',shipping|rupiah),('Biaya Layanan','Rp 2.000')] %}
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:5px">
+          <span>{{ label }}</span><span>{{ val }}</span>
+        </div>
+        {% endfor %}
+        <hr class="divider" style="margin:10px 0"/>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;font-size:14px;letter-spacing:.3px">TOTAL PEMBAYARAN</span>
+          <span style="font-family:'DM Sans',sans-serif;font-size:28px;font-weight:600;color:var(--terracotta)" id="payment-grand-total">{{ grand_total|rupiah }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Payment method selector #}
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header"><h3 class="card-title">💳 Metode Pembayaran</h3></div>
+    <div class="card-body">
+      {% for val,name,icon,desc,badge in [
+        ('qris','QRIS','📱','Bayar dengan QR Code apapun','Populer'),
+        ('transfer','Transfer Bank','🏦','BCA · Mandiri · BNI · BRI',''),
+        ('ovo','OVO','💜','Saldo OVO langsung',''),
+        ('gopay','GoPay','💚','Saldo GoPay / GoPayLater',''),
+        ('cod','Bayar di Tempat','💵','Bayar tunai saat paket tiba','Tersedia'),
+      ] %}
+      <label class="payment-method-card {% if loop.first %}active{% endif %}"
+             onclick="selectPayment(this,'{{ val }}')">
+        <input type="radio" name="payment_method" value="{{ val }}" {% if loop.first %}checked{% endif %}/>
+        <div class="payment-icon">{{ icon }}</div>
+        <div style="flex:1">
+          <div class="payment-name">{{ name }}</div>
+          <div class="payment-desc">{{ desc }}</div>
+        </div>
+        {% if badge %}<span class="badge badge-sage">{{ badge }}</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# Dynamic payment UI #}
+  <div class="card" style="margin-bottom:20px" id="payment-ui-card">
+
+    {# QRIS — Real QR #}
+    <div id="ui-qris" class="card-body">
+      <div class="qr-box">
+        <div style="font-size:13px;font-weight:500;margin-bottom:14px;color:var(--olive)">Scan QR Code dengan aplikasi dompet digital Anda</div>
+        <div id="qr-container" style="display:inline-block;background:#fff;padding:8px;box-shadow:0 2px 8px rgba(0,0,0,.1)"></div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:10px">
+          Nominal: <strong style="color:var(--terracotta)" id="qr-amount">{{ grand_total|rupiah }}</strong>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Kode: LUNA-{{ range(10000,99999)|random }}-PAY</div>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--text-muted)">
+        <i class="fas fa-shield-alt" style="color:var(--success)"></i> Transaksi aman · Enkripsi SSL 256-bit
+      </div>
+    </div>
+
+    {# Transfer #}
+    <div id="ui-transfer" class="card-body" style="display:none">
+      <div style="background:var(--cream);border:1px solid var(--sand);padding:20px;margin-bottom:14px">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px">Nomor Rekening Tujuan</div>
+        <div style="font-family:monospace;font-size:24px;font-weight:700;letter-spacing:4px;color:var(--charcoal)">1234 5678 9012</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">BCA · a.n. LUNA Platform Indonesia</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--sand);padding:16px;margin-bottom:14px">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px">Jumlah Transfer (TEPAT)</div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:30px;font-weight:600;color:var(--terracotta)">{{ grand_total|rupiah }}</div>
+      </div>
+      <div style="background:var(--warning-dim);border:1px solid rgba(184,134,11,.2);padding:11px 14px;font-size:12px;color:var(--warning)">
+        <i class="fas fa-exclamation-triangle"></i> Transfer dalam <strong>15 menit</strong>. Nominal harus tepat.
+      </div>
+    </div>
+
+    {# COD #}
+    <div id="ui-cod" class="card-body" style="display:none">
+      <div style="text-align:center;padding:24px">
+        <div style="font-size:48px;margin-bottom:14px">💵</div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:20px;font-weight:600;color:var(--olive);margin-bottom:8px">Bayar di Tempat (COD)</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Siapkan uang tunai <strong style="color:var(--terracotta)">{{ grand_total|rupiah }}</strong> saat kurir tiba.</p>
+        <div style="background:var(--success-dim);border:1px solid rgba(74,122,78,.2);padding:10px 14px;font-size:12px;color:var(--success)">
+          <i class="fas fa-check-circle"></i> COD tersedia di wilayah Anda
+        </div>
+      </div>
+    </div>
+
+    {# E-wallet generic #}
+    <div id="ui-ewallet" class="card-body" style="display:none">
+      <div style="text-align:center;padding:20px">
+        <div id="ew-icon" style="font-size:48px;margin-bottom:14px">💜</div>
+        <div id="ew-name" style="font-family:'DM Sans',sans-serif;font-size:20px;font-weight:600;color:var(--olive);margin-bottom:8px">OVO</div>
+        <div style="background:var(--cream);border:1px solid var(--sand);padding:16px;margin-bottom:14px">
+          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px">Nomor Terdaftar</div>
+          <div style="font-family:monospace;font-size:22px;font-weight:700;letter-spacing:3px">+62 *** **** 1234</div>
+        </div>
+        <p style="font-size:13px;color:var(--text-muted)">Cek notifikasi di aplikasi <span id="ew-name2">OVO</span> Anda.</p>
+      </div>
+    </div>
+  </div>
+
+  {# Confirm #}
+  <form method="POST" action="/payment/confirm" id="payment-form">
+    <button type="submit" class="btn btn-primary w-full btn-lg" style="justify-content:center">
+      <i class="fas fa-check-circle"></i> <span id="confirm-label">Konfirmasi Pembayaran QRIS</span>
+    </button>
+  </form>
+  <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--text-muted)">
+    <i class="fas fa-shield-alt" style="color:var(--success)"></i> Aman &amp; terenkripsi ·
+    <a href="/chat" style="color:var(--terracotta)">Butuh bantuan?</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ── Generate real QR code ── */
+const GRAND_TOTAL = {{ grand_total }};
+
+(function generateQR() {
+  function tryGenerate() {
+    if (typeof QRCode === 'undefined') {
+      setTimeout(tryGenerate, 300);
+      return;
+    }
+    const container = document.getElementById('qr-container');
+    if (!container) return;
+    container.innerHTML = '';
+    try {
+      const payload = 'LUNA-PAY|amount=' + GRAND_TOTAL + '|ref=ORD-' + Date.now() + '|merchant=LUNA';
+      new QRCode(container, {
+        text:         payload,
+        width:        180,
+        height:       180,
+        colorDark:    '#2C2B27',
+        colorLight:   '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    } catch(e) {
+      container.innerHTML = '<div style="width:180px;height:180px;background:#f0ede6;border:1px solid #d9d2c5;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#8c8778"><i class="fas fa-qrcode" style="font-size:48px;margin-bottom:8px"></i>QR Code</div>';
+    }
+  }
+  tryGenerate();
+})();
+
+/* ── Payment method switcher ── */
+const methodMap = {
+  qris:     {ui:'ui-qris',    label:'Konfirmasi Pembayaran QRIS',         icon:'📱', name:'QRIS'},
+  transfer: {ui:'ui-transfer',label:'Konfirmasi Transfer Bank',           icon:'🏦', name:'Transfer Bank'},
+  ovo:      {ui:'ui-ewallet', label:'Konfirmasi Pembayaran OVO',          icon:'💜', name:'OVO'},
+  gopay:    {ui:'ui-ewallet', label:'Konfirmasi Pembayaran GoPay',        icon:'💚', name:'GoPay'},
+  cod:      {ui:'ui-cod',     label:'Konfirmasi Pesanan (Bayar di Tempat)',icon:'💵', name:'COD'},
+};
+
+function selectPayment(card, method) {
+  document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  const m = methodMap[method] || methodMap.qris;
+  // Hide all
+  ['ui-qris','ui-transfer','ui-cod','ui-ewallet'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  // Show selected
+  const panel = document.getElementById(m.ui);
+  if (panel) panel.style.display = '';
+  // E-wallet icons
+  if (['ovo','gopay'].includes(method)) {
+    document.getElementById('ew-icon').textContent = m.icon;
+    document.getElementById('ew-name').textContent = m.name;
+    document.getElementById('ew-name2').textContent = m.name;
+  }
+  document.getElementById('confirm-label').textContent = m.label;
+}
+
+/* ── Countdown timer ── */
+(function countdown() {
+  let sec = 14 * 60 + 59;
+  const el = document.getElementById('payment-timer');
+  if (!el) return;
+  const tick = setInterval(() => {
+    if (--sec <= 0) {
+      clearInterval(tick);
+      el.textContent = '00:00';
+      showToast('Waktu pembayaran habis. Pesanan dibatalkan.','danger');
+      setTimeout(() => window.location.href = '/home', 3000);
+      return;
+    }
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    el.textContent = m + ':' + s;
+    if (sec < 60) el.style.color = 'var(--danger)';
+  }, 1000);
+})();
+</script>
+{% endblock %}

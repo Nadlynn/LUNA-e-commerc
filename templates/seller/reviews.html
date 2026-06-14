@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Rating & Ulasan{% endblock %}
+{% block page_title %}Rating & Ulasan{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+{# Rating overview #}
+<div class="card mb-24">
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:200px 1fr;gap:32px;align-items:center">
+      <div style="text-align:center;border-right:1px solid var(--border);padding-right:20px">
+        <div style="font-family:var(--font-display);font-size:64px;font-weight:700;color:var(--terracotta);line-height:1">
+          {{ avg_rating }}
+        </div>
+        <div class="stars" style="font-size:22px;display:block;margin:8px 0">
+          {% for i in range(avg_rating|int) %}★{% endfor %}{% for i in range(5-avg_rating|int) %}☆{% endfor %}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)">{{ total_reviews }} ulasan</div>
+      </div>
+      <div>
+        {% for star, count in rating_counts.items()|sort(reverse=True) %}
+        {% set pct = ((count / (total_reviews or 1)) * 100)|int %}
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <span class="stars" style="font-size:13px;width:56px;flex-shrink:0">
+            {% for i in range(star|int) %}★{% endfor %}{% for i in range(5-star|int) %}☆{% endfor %}
+          </span>
+          <div class="prog-track" style="flex:1;height:12px">
+            <div class="prog-fill" style="width:{{ pct }}%"></div>
+          </div>
+          <span style="font-size:12px;color:var(--text-muted);width:32px;text-align:right;flex-shrink:0">
+            {{ count }}
+          </span>
+          <span style="font-size:11px;color:var(--text-muted);width:36px;flex-shrink:0">
+            ({{ pct }}%)
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Filter #}
+<div class="filter-bar mb-20">
+  {% for val, label in [('','Semua'),(5,'★★★★★'),(4,'★★★★'),(3,'★★★'),(2,'★★'),(1,'★')] %}
+  <a href="{{ '/seller/reviews' }}{% if val %}?star={{ val }}{% endif %}"
+     class="btn btn-sm {% if request.args.get('star','')|string == val|string %}btn-primary{% else %}btn-ghost{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+{# Reviews list #}
+{% if reviews %}
+  {% for o in reviews %}
+  {% if not request.args.get('star') or o.rating|int == request.args.get('star')|int %}
+  <div class="review-card">
+    <div class="review-header">
+      <div class="reviewer-info">
+        <div class="reviewer-avatar">{{ o.buyer_province[0] if o.buyer_province else 'P' }}</div>
+        <div>
+          <div class="reviewer-name">Pembeli dari {{ o.buyer_province }}</div>
+          <div class="reviewer-date">{{ o.order_date|dateformat }}</div>
+        </div>
+      </div>
+      <div>
+        <div class="review-stars">
+          {% for i in range(o.rating|int) %}★{% endfor %}{% for i in range(5-o.rating|int) %}☆{% endfor %}
+          <span style="margin-left:6px;font-size:13px;color:var(--text-muted)">{{ o.rating }}/5</span>
+        </div>
+      </div>
+    </div>
+    {% if o.review and o.review != 'nan' %}
+    <div class="review-body">"{{ o.review }}"</div>
+    {% else %}
+    <div class="review-body" style="color:var(--text-muted);font-style:normal">
+      <i class="fas fa-minus-circle" style="font-size:11px"></i> Tidak ada komentar tertulis
+    </div>
+    {% endif %}
+    <div class="review-product-badge">
+      <i class="fas fa-tag" style="font-size:10px"></i> {{ o.product_name }}
+      <span style="margin-left:6px;padding-left:6px;border-left:1px solid var(--border)">Qty: {{ o.quantity }}</span>
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+{% else %}
+<div class="empty-state">
+  <i class="fas fa-star"></i>
+  <h3>Belum ada ulasan</h3>
+  <p>Ulasan dari pembeli akan muncul di sini setelah pesanan selesai.</p>
+</div>
+{% endif %}
+{% endblock %}

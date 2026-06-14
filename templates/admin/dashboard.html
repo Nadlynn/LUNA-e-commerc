@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Dashboard Admin{% endblock %}
+
+{% block content %}
+{# ── KPI ─────────────────────────────────────────────────────────────────── #}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon tc"><i class="fas fa-shopping-bag"></i></div>
+    <div>
+      <div class="stat-label">Total Pesanan</div>
+      <div class="stat-value" data-value="{{ kpi.total_orders }}">{{ kpi.total_orders }}</div>
+      <div class="stat-sub">dari dataset</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sage"><i class="fas fa-money-bill-wave"></i></div>
+    <div>
+      <div class="stat-label">Total Pendapatan</div>
+      <div class="stat-value">{{ kpi.total_revenue|rupiah }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sand"><i class="fas fa-users"></i></div>
+    <div>
+      <div class="stat-label">Total Pengguna</div>
+      <div class="stat-value" data-value="{{ kpi.total_users }}">{{ kpi.total_users }}</div>
+      {% if kpi.blocked_users > 0 %}
+      <div class="stat-sub down">{{ kpi.blocked_users }} diblokir</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon {% if kpi.pending_sellers > 0 %}danger{% else %}warn{% endif %}">
+      <i class="fas fa-store-alt"></i>
+    </div>
+    <div>
+      <div class="stat-label">Penjual Pending</div>
+      <div class="stat-value" data-value="{{ kpi.pending_sellers }}">{{ kpi.pending_sellers }}</div>
+      <div class="stat-sub {% if kpi.pending_sellers > 0 %}down{% endif %}">menunggu verifikasi</div>
+    </div>
+  </div>
+</div>
+
+{# ── Charts ──────────────────────────────────────────────────────────────── #}
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">📈 Pendapatan Bulanan</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="revenueChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Status Pesanan</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
+  </div>
+</div>
+
+{# ── Bottom row: Top Sellers + Interactive Notifications ─────────────────── #}
+<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;margin-bottom:24px">
+
+  {# Top Sellers #}
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">🏆 Top Penjual</h3>
+      <a href="{{ '/admin/sellers' }}" class="section-link">Lihat semua</a>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Penjual</th><th>Provinsi</th><th>Pendapatan</th><th>Porsi</th></tr></thead>
+          <tbody>
+            {% set total_rev = 0 %}
+            {% for s in top_sellers %}
+            <tr>
+              <td class="td-primary">{{ s.seller_name }}</td>
+              <td>{{ s.seller_province }}</td>
+              <td style="color:var(--terracotta);font-weight:600">{{ (s.avg_price * 1000000)|rupiah }}</td>
+              <td>
+                <div class="prog-wrap">
+                  <div class="prog-track">
+                    <div class="prog-fill" style="width:{{ (((s.avg_price * 1000000)|int/(total_rev or 1))*100)|int }}%"></div>
+                  </div>
+                  <span style="font-size:11px;color:var(--text-muted);white-space:nowrap">
+                    {{ (((s.avg_price * 1000000)|int/(total_rev or 1))*100)|int }}%
+                  </span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {# ── Interactive Notifications Panel ────────────────────────────────── #}
+  <div class="card" id="admin-notif-card">
+    <div class="card-header">
+      <h3 class="card-title">🔔 Notifikasi</h3>
+      <div style="display:flex;align-items:center;gap:8px">
+        {% if unread > 0 %}
+        <span class="badge badge-danger" id="admin-unread-badge">{{ unread }}</span>
+        {% endif %}
+        <button class="notif-mark-all" onclick="markAllAdminNotifs()"
+                style="font-size:11px;padding:3px 8px;border:1px solid var(--border);
+                       border-radius:var(--radius-sm);background:none;cursor:pointer;
+                       color:var(--text-muted);font-family:var(--font-body);
+                       transition:all var(--transition)">
+          Tandai semua
+        </button>
+      </div>
+    </div>
+    <div id="admin-notif-list">
+      {% for n in notifs %}
+      <div class="notif-item {% if not n.read %}unread{% endif %}"
+           id="anotif-{{ n.id }}"
+           data-id="{{ n.id }}"
+           data-type="{{ n.type }}"
+           data-title="{{ n.title }}"
+           onclick="handleAdminNotif(this)"
+           role="button" tabindex="0"
+           onkeydown="if(event.key==='Enter')handleAdminNotif(this)"
+           style="border-radius:0;padding:12px 18px">
+
+        <div class="notif-icon {{ n.color }}">
+          <i class="fas {{ n.icon }}"></i>
+        </div>
+        <div class="notif-content">
+          <div class="notif-name">{{ n.title }}</div>
+          <div class="notif-body">{{ n.body }}</div>
+          <div class="notif-time">
+            <i class="fas fa-clock" style="margin-right:3px"></i>{{ n.time }}
+          </div>
+        </div>
+        {% if not n.read %}
+        <div class="notif-dot" id="ndot-{{ n.id }}"></div>
+        {% endif %}
+        <span class="notif-action-hint">
+          {% if n.type == 'order' %}Lihat →
+          {% elif n.type == 'seller' %}Verifikasi →
+          {% elif n.type == 'user' %}Kelola →
+          {% else %}Tandai dibaca{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="padding:12px 18px;border-top:1px solid var(--border)">
+      <button class="btn btn-ghost btn-sm w-full" style="justify-content:center"
+              onclick="openNotifPanel()">
+        <i class="fas fa-bell"></i> Semua Notifikasi
+      </button>
+    </div>
+  </div>
+</div>
+
+{# ── Quick Actions ────────────────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">⚡ Aksi Cepat</h3></div>
+  <div class="card-body">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a href="{{ '/admin/users' }}?status=blocked" class="btn btn-danger btn-sm">
+        <i class="fas fa-user-slash"></i> Akun Diblokir
+      </a>
+      <a href="{{ '/admin/sellers' }}?status=pending" class="btn btn-ghost btn-sm">
+        <i class="fas fa-hourglass-half"></i> Penjual Pending
+        {% if kpi.pending_sellers > 0 %}
+        <span class="badge badge-warning" style="margin-left:4px">{{ kpi.pending_sellers }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ '/admin/landing-monitor' }}" class="btn btn-ghost btn-sm">
+        <i class="fas fa-desktop"></i> Monitor Landing
+      </a>
+      <a href="{{ '/admin/analytics' }}" class="btn btn-sage btn-sm">
+        <i class="fas fa-chart-bar"></i> Analitik Lengkap
+      </a>
+      <a href="{{ '/admin/settings' }}" class="btn btn-ghost btn-sm">
+        <i class="fas fa-cog"></i> Pengaturan
+      </a>
+    </div>
+  </div>
+</div>
+
+{# ── Notification Action Modal ────────────────────────────────────────────── #}
+<div class="modal-overlay" id="notif-action-modal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div class="modal-icon" id="notif-modal-icon" style="margin:0;width:44px;height:44px;font-size:18px">
+        <i class="fas fa-bell"></i>
+      </div>
+      <div>
+        <h3 style="font-size:17px;margin-bottom:2px" id="notif-modal-title">Notifikasi</h3>
+        <div style="font-size:12px;color:var(--text-muted)" id="notif-modal-time"></div>
+      </div>
+    </div>
+    <p id="notif-modal-body" style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;text-align:left;font-style:normal"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeNotifActionModal()">Tutup</button>
+      <a href="#" class="btn btn-primary flex-1" id="notif-modal-action" style="justify-content:center">
+        <i class="fas fa-arrow-right"></i> Tindakan
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Charts ──────────────────────────────────────────────────────────── */
+const TC   = getComputedStyle(document.documentElement).getPropertyValue('--terracotta').trim();
+const OLIVE= getComputedStyle(document.documentElement).getPropertyValue('--olive').trim();
+const SAND = getComputedStyle(document.documentElement).getPropertyValue('--sand').trim();
+
+new Chart(document.getElementById('revenueChart'), {
+  type: 'line',
+  data: {
+    labels: {{ m_labels|safe }},
+    datasets: [{
+      label: 'Pendapatan',
+      data: {{ m_values|safe }},
+      borderColor: TC, backgroundColor: 'rgba(200,122,83,.1)',
+      fill: true, tension: .4,
+      pointBackgroundColor: TC, pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid: { color: 'rgba(155,130,100,.1)' },
+           ticks: { callback: v => 'Rp' + (v/1e6).toFixed(0) + 'jt' }},
+      x: { grid: { display: false }}
+    }
+  }
+});
+
+const sd = {{ status_dist|tojson }};
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sd.map(s => s.status),
+    datasets: [{
+      data: sd.map(s => s.count),
+      backgroundColor: [TC, OLIVE, SAND, '#B85040'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    cutout: '65%',
+  }
+});
+
+/* ── Interactive Admin Notifications ───────────────────────────────────── */
+const notifRoutes = {
+  order:  { url: '{{ '/admin/orders' }}',           action: 'Lihat Pesanan',   iconCls: 'fa-shopping-bag',  color: 'tc'      },
+  seller: { url: '{{ '/admin/sellers' }}',          action: 'Verifikasi Toko', iconCls: 'fa-store-alt',     color: 'sage'    },
+  user:   { url: '{{ '/admin/users' }}',            action: 'Kelola Pengguna', iconCls: 'fa-user',          color: 'info'    },
+  system: { url: '{{ '/admin/settings' }}',         action: 'Lihat Pengaturan',iconCls: 'fa-shield-alt',    color: 'warning' },
+  rating: { url: '{{ '/admin/products' }}',         action: 'Lihat Produk',    iconCls: 'fa-star',          color: 'warning' },
+};
+
+function handleAdminNotif(el) {
+  const id    = el.dataset.id;
+  const type  = el.dataset.type;
+  const title = el.dataset.title;
+  const body  = el.querySelector('.notif-body')?.textContent || '';
+  const time  = el.querySelector('.notif-time')?.textContent.trim() || '';
+
+  // Mark as read visually
+  if (el.classList.contains('unread')) {
+    el.classList.add('marking');
+    setTimeout(() => {
+      el.classList.remove('unread', 'marking');
+      document.getElementById('ndot-' + id)?.remove();
+      updateAdminBadge();
+    }, 300);
+    markNotifRead(parseInt(id));
+  }
+
+  // Populate and open action modal
+  const route = notifRoutes[type] || notifRoutes.system;
+  document.getElementById('notif-modal-title').textContent  = title;
+  document.getElementById('notif-modal-body').textContent   = body;
+  document.getElementById('notif-modal-time').textContent   = time;
+  document.getElementById('notif-modal-action').href        = route.url;
+  document.getElementById('notif-modal-action').innerHTML   =
+    `<i class="fas ${route.iconCls}"></i> ${route.action}`;
+  // Set icon color
+  const iconEl = document.getElementById('notif-modal-icon');
+  iconEl.className = `modal-icon`;
+  iconEl.style.background = `var(--${route.color === 'tc' ? 'terracotta' : route.color}-dim, var(--bg-elevated))`;
+  iconEl.style.color      = `var(--${route.color === 'tc' ? 'terracotta' : route.color}, var(--text-primary))`;
+  iconEl.innerHTML = `<i class="fas ${route.iconCls}"></i>`;
+
+  document.getElementById('notif-action-modal').classList.add('open');
+}
+
+function closeNotifActionModal() {
+  document.getElementById('notif-action-modal').classList.remove('open');
+}
+document.getElementById('notif-action-modal')?.addEventListener('click', e => {
+  if (e.target.id === 'notif-action-modal') closeNotifActionModal();
+});
+
+function updateAdminBadge() {
+  const unread = document.querySelectorAll('#admin-notif-list .notif-item.unread').length;
+  const badge  = document.getElementById('admin-unread-badge');
+  if (badge) {
+    badge.textContent  = unread;
+    badge.style.display= unread > 0 ? '' : 'none';
+  }
+}
+
+async function markAllAdminNotifs() {
+  document.querySelectorAll('#admin-notif-list .notif-item.unread').forEach(el => {
+    el.classList.remove('unread');
+    el.querySelector('.notif-dot')?.remove();
+  });
+  updateAdminBadge();
+  await fetch('/api/notifications/mark-read', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: null }),
+  });
+  showToast('Semua notifikasi ditandai dibaca.', 'success');
+}
+</script>
+{% endblock %}

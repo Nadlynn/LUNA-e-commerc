@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Kelola Alamat{% endblock %}
+{% block page_title %}Manajemen Alamat{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm" style="display:inline-flex;align-items:center;gap:6px">
+    <i class="fas fa-arrow-left"></i> Kembali
+  </button>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>Alamat Saya</h1>
+    <p>{{ addresses|length }} alamat tersimpan</p>
+  </div>
+  <button class="btn btn-primary" onclick="openAddModal()">
+    <i class="fas fa-plus"></i> Tambah Alamat Baru
+  </button>
+</div>
+
+{% if addresses %}
+<div id="address-list">
+  {% for addr in addresses %}
+  <div class="address-card {% if addr.is_default %}default{% endif %}" id="addr-card-{{ addr.id }}">
+    <div class="address-icon">
+      {% if addr.label == 'Kantor' %}<i class="fas fa-building"></i>
+      {% elif addr.label == 'Kos' %}<i class="fas fa-home"></i>
+      {% else %}<i class="fas fa-map-marker-alt"></i>{% endif %}
+    </div>
+    <div class="address-content">
+      <div class="address-label">
+        <i class="fas fa-tag" style="font-size:9px"></i>
+        {{ addr.label }}
+        {% if addr.is_default %}· Utama{% endif %}
+      </div>
+      <div class="address-name">{{ addr.name }}</div>
+      <div class="address-phone"><i class="fas fa-phone" style="font-size:11px;margin-right:4px"></i>{{ addr.phone }}</div>
+      <div class="address-text">
+        {{ addr.address }},
+        {% if addr.city %}{{ addr.city }},{% endif %}
+        {{ addr.province }}
+        {% if addr.zip %}, {{ addr.zip }}{% endif %}
+      </div>
+      <div class="address-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openEditModal({{ addr|tojson }})">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        {% if not addr.is_default %}
+        <form method="POST" action="{{ '/address/edit/' ~ addr.id }}" style="display:inline">
+          <input type="hidden" name="label"      value="{{ addr.label }}"/>
+          <input type="hidden" name="name"       value="{{ addr.name }}"/>
+          <input type="hidden" name="phone"      value="{{ addr.phone }}"/>
+          <input type="hidden" name="address"    value="{{ addr.address }}"/>
+          <input type="hidden" name="city"       value="{{ addr.city }}"/>
+          <input type="hidden" name="province"   value="{{ addr.province }}"/>
+          <input type="hidden" name="zip"        value="{{ addr.zip }}"/>
+          <input type="hidden" name="is_default" value="on"/>
+          <button type="submit" class="btn btn-ghost btn-sm">
+            <i class="fas fa-star"></i> Jadikan Utama
+          </button>
+        </form>
+        {% endif %}
+        <button class="btn btn-danger btn-sm btn-delete"
+                data-id="{{ addr.id }}"
+                data-name="{{ addr.label }} – {{ addr.name }}"
+                data-url="{{ '/address/delete/' ~ addr.id }}">
+          <i class="fas fa-trash"></i> Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="padding:60px 20px">
+  <i class="fas fa-map-marker-alt"></i>
+  <h3>Belum ada alamat tersimpan</h3>
+  <p>Tambahkan alamat pengiriman agar checkout lebih cepat.</p>
+  <button class="btn btn-primary" style="margin-top:16px" onclick="openAddModal()">
+    <i class="fas fa-plus"></i> Tambah Alamat Pertama
+  </button>
+</div>
+{% endif %}
+
+{# ── Add Address Modal ────────────────────────────────────────────────────── #}
+<div class="modal-overlay" id="add-addr-overlay" role="dialog" aria-modal="true">
+  <div class="modal modal-lg">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h3 style="font-family:var(--font-h);font-size:19px;font-weight:700">
+        <i class="fas fa-plus-circle" style="color:var(--tc);margin-right:8px"></i>Tambah Alamat Baru
+      </h3>
+      <button onclick="closeAddModal()" class="drawer-close">✕</button>
+    </div>
+    <form method="POST" action="{{ '/address/add' }}">
+      <div class="modal-form-grid">
+        <div class="form-group">
+          <label class="form-label">Label Alamat</label>
+          <select class="form-control" name="label">
+            {% for lbl in ['Rumah','Kantor','Kos','Lainnya'] %}
+            <option value="{{ lbl }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Penerima</label>
+          <input class="form-control" type="text" name="name"
+                 value="{{ session['user']['name'] }}" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nomor Telepon</label>
+          <div class="input-wrap"><i class="fas fa-phone"></i>
+            <input class="form-control" type="tel" name="phone" placeholder="08xx-xxxx-xxxx" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kode Pos</label>
+          <input class="form-control" type="text" name="zip" placeholder="00000"/>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Alamat Lengkap (Jalan, No. Rumah, RT/RW)</label>
+          <textarea class="form-control" name="address" rows="2"
+                    placeholder="Jl. Contoh No. 10, RT 01/RW 02" required style="resize:none"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kecamatan / Kota</label>
+          <input class="form-control" type="text" name="city" placeholder="Kota / Kabupaten" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Provinsi</label>
+          <select class="form-control" name="province" required>
+            {% for prov in ['DKI Jakarta','Jawa Barat','Jawa Tengah','Jawa Timur','Bali',
+                            'Sumatera Utara','Sumatera Selatan','Kalimantan Timur',
+                            'Kalimantan Selatan','Sulawesi Selatan','Sulawesi Utara',
+                            'Yogyakarta','Banten','Lampung','Riau'] %}
+            <option value="{{ prov }}"
+              {% if session['user'].get('province')==prov %}selected{% endif %}>{{ prov }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;margin-bottom:18px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px">
+          <input type="checkbox" name="is_default"/>
+          Jadikan alamat utama
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAddModal()">Batal</button>
+        <button type="submit" class="btn btn-primary flex-1" style="justify-content:center">
+          <i class="fas fa-save"></i> Simpan Alamat
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Edit Address Modal ────────────────────────────────────────────────────── #}
+<div class="modal-overlay" id="edit-addr-overlay" role="dialog" aria-modal="true">
+  <div class="modal modal-lg">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h3 style="font-family:var(--font-h);font-size:19px;font-weight:700">
+        <i class="fas fa-edit" style="color:var(--tc);margin-right:8px"></i>Edit Alamat
+      </h3>
+      <button onclick="closeEditModal()" class="drawer-close">✕</button>
+    </div>
+    <form method="POST" id="edit-addr-form" action="">
+      <div class="modal-form-grid">
+        <div class="form-group">
+          <label class="form-label">Label Alamat</label>
+          <select class="form-control" name="label" id="ea-label">
+            {% for lbl in ['Rumah','Kantor','Kos','Lainnya'] %}
+            <option value="{{ lbl }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Penerima</label>
+          <input class="form-control" type="text" name="name" id="ea-name" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nomor Telepon</label>
+          <div class="input-wrap"><i class="fas fa-phone"></i>
+            <input class="form-control" type="tel" name="phone" id="ea-phone" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kode Pos</label>
+          <input class="form-control" type="text" name="zip" id="ea-zip"/>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Alamat Lengkap</label>
+          <textarea class="form-control" name="address" id="ea-address" rows="2" required style="resize:none"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kota / Kabupaten</label>
+          <input class="form-control" type="text" name="city" id="ea-city" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Provinsi</label>
+          <select class="form-control" name="province" id="ea-province">
+            {% for prov in ['DKI Jakarta','Jawa Barat','Jawa Tengah','Jawa Timur','Bali',
+                            'Sumatera Utara','Sumatera Selatan','Kalimantan Timur',
+                            'Kalimantan Selatan','Sulawesi Selatan','Sulawesi Utara',
+                            'Yogyakarta','Banten','Lampung','Riau'] %}
+            <option value="{{ prov }}">{{ prov }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;margin-bottom:18px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px">
+          <input type="checkbox" name="is_default" id="ea-default"/>
+          Jadikan alamat utama
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Batal</button>
+        <button type="submit" class="btn btn-primary flex-1" style="justify-content:center">
+          <i class="fas fa-save"></i> Simpan Perubahan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openAddModal() {
+  document.getElementById('add-addr-overlay').classList.add('open');
+}
+function closeAddModal() {
+  document.getElementById('add-addr-overlay').classList.remove('open');
+}
+function openEditModal(addr) {
+  const f   = document.getElementById('edit-addr-form');
+  f.action  = '/address/edit/' + addr.id;
+  document.getElementById('ea-label').value   = addr.label    || 'Rumah';
+  document.getElementById('ea-name').value    = addr.name     || '';
+  document.getElementById('ea-phone').value   = addr.phone    || '';
+  document.getElementById('ea-address').value = addr.address  || '';
+  document.getElementById('ea-city').value    = addr.city     || '';
+  document.getElementById('ea-province').value= addr.province || '';
+  document.getElementById('ea-zip').value     = addr.zip_code || addr.zip || '';
+  document.getElementById('ea-default').checked = !!addr.is_default;
+  document.getElementById('edit-addr-overlay').classList.add('open');
+}
+function closeEditModal() {
+  document.getElementById('edit-addr-overlay').classList.remove('open');
+}
+// Close on overlay click
+['add-addr-overlay','edit-addr-overlay'].forEach(id => {
+  document.getElementById(id)?.addEventListener('click', e => {
+    if (e.target.id === id) {
+      document.getElementById(id).classList.remove('open');
+    }
+  });
+});
+</script>
+{% endblock %}

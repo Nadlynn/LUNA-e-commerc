@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Profil Saya{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="fa-solid fa-circle-user"></i> Profil Saya</h1>
+</div>
+
+<div class="profile-layout">
+  <!-- Left: avatar card -->
+  <aside class="profile-sidebar-card">
+    <div class="avatar-wrap">
+      <img src="{{ user.get('avatar', '/static/img/avatar_customer.png') }}" alt="Avatar {{ user.name }}" class="profile-avatar" />
+      <button class="avatar-edit-btn" aria-label="Ganti foto"><i class="fa-solid fa-camera"></i></button>
+    </div>
+    <h2 class="profile-name">{{ user.name }}</h2>
+    <span class="role-badge role-{{ user.role }}">{{ user.role.title() }}</span>
+    <p class="profile-username">@{{ user.username }}</p>
+  </aside>
+
+  <!-- Right: tab panels -->
+  <div class="profile-main">
+    <!-- Tabs -->
+    <div class="tabs" role="tablist" aria-label="Profil tabs">
+      <button class="tab tab--active" role="tab" aria-selected="true" aria-controls="tab-info"    id="btn-info"    data-tab="info">
+        <i class="fa-solid fa-user"></i> Informasi
+      </button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="tab-orders"  id="btn-orders"  data-tab="orders">
+        <i class="fa-solid fa-receipt"></i> Pesanan
+      </button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="tab-security" id="btn-security" data-tab="security">
+        <i class="fa-solid fa-shield-halved"></i> Keamanan
+      </button>
+    </div>
+
+    <!-- Tab: Info -->
+    <section class="tab-panel tab-panel--active" id="tab-info" role="tabpanel" aria-labelledby="btn-info">
+      <article class="card form-card">
+        <form method="POST" action="{{ url_for('profile') }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="full_name">Nama Lengkap</label>
+              <input type="text" id="full_name" name="full_name" value="{{ user.name }}" required />
+            </div>
+            <div class="form-group">
+              <label for="username">Username</label>
+              <input type="text" id="username" value="{{ user.username }}" disabled />
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" placeholder="email@contoh.com" />
+            </div>
+            <div class="form-group">
+              <label for="phone">Nomor HP</label>
+              <input type="tel" id="phone" name="phone" placeholder="+62…" />
+            </div>
+            <div class="form-group">
+              <label for="city">Kota</label>
+              <input type="text" id="city" name="city" placeholder="Jakarta" />
+            </div>
+            <div class="form-group">
+              <label for="province">Provinsi</label>
+              <input type="text" id="province" name="province" placeholder="DKI Jakarta" />
+            </div>
+          </div>
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- Tab: Orders -->
+    <section class="tab-panel" id="tab-orders" role="tabpanel" aria-labelledby="btn-orders" hidden>
+      <article class="card table-card">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Order ID</th><th>Produk</th><th>Total</th><th>Status</th><th>Tgl</th></tr></thead>
+            <tbody>
+              {% for o in orders %}
+              <tr>
+                <td><code class="order-id">{{ o.order_id }}</code></td>
+                <td class="text-truncate">{{ o.product_name }}</td>
+                <td>{{ o.total_price | rupiah }}</td>
+                <td><span class="status-badge status-{{ o.status }}">{{ o.status }}</span></td>
+                <td>{{ o.order_date | string | truncate(10, True, '') }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-inbox"></i> Belum ada pesanan.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- Tab: Security -->
+    <section class="tab-panel" id="tab-security" role="tabpanel" aria-labelledby="btn-security" hidden>
+      <article class="card form-card">
+        <h3>Ganti Password</h3>
+        <div class="form-grid">
+          <div class="form-group form-group--full">
+            <label for="current_pass">Password Saat Ini</label>
+            <div class="input-password">
+              <input type="password" id="current_pass" name="current_password" />
+              <button type="button" class="toggle-password" aria-label="Tampilkan password">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="new_pass">Password Baru</label>
+            <input type="password" id="new_pass" name="new_password" />
+          </div>
+          <div class="form-group">
+            <label for="confirm_pass">Konfirmasi Password</label>
+            <input type="password" id="confirm_pass" name="confirm_password" />
+          </div>
+        </div>
+        <div class="form-footer">
+          <button type="button" class="btn btn-primary"><i class="fa-solid fa-lock"></i> Update Password</button>
+        </div>
+      </article>
+    </section>
+  </div>
+</div>
+{% endblock %}

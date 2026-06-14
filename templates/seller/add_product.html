@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Tambah Produk{% endblock %}
+{% block page_title %}Tambah Produk{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali</button>
+</div>
+
+<div style="max-width:760px;margin:0 auto">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title" style="font-family:'Cormorant Garamond',serif">Informasi Produk</h3>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="/seller/products/add" enctype="multipart/form-data">
+
+        {# Name #}
+        <div class="form-group">
+          <label class="form-label">Nama Produk</label>
+          <input class="form-control" type="text" name="name" placeholder="Nama produk" required/>
+        </div>
+
+        {# Category + Stock #}
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-control" name="category" id="cat-select" onchange="updateVariantSuggestions(this.value)">
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ get_cat_emoji(cat) }} {{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stok</label>
+            <input class="form-control" type="number" name="stock" placeholder="Jumlah stok" min="0" required/>
+          </div>
+        </div>
+
+        {# Price + Discount #}
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Harga (Rp)</label>
+            <div class="input-wrap"><i class="fas fa-tag"></i>
+              <input class="form-control" type="number" name="price" placeholder="Harga jual" min="0" required/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Diskon (Rp)</label>
+            <div class="input-wrap"><i class="fas fa-percent"></i>
+              <input class="form-control" type="number" name="discount" placeholder="0" min="0" value="0"/>
+            </div>
+          </div>
+        </div>
+
+        {# Description #}
+        <div class="form-group">
+          <label class="form-label">Deskripsi Produk</label>
+          <textarea class="form-control" name="description" rows="3" placeholder="Deskripsi singkat produk…" style="resize:vertical"></textarea>
+        </div>
+
+        {# Photo upload #}
+        <div class="form-group">
+          <label class="form-label">Foto Produk</label>
+          <div class="drop-zone" onclick="document.getElementById('photo-input').click()"
+               ondragover="event.preventDefault();this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="handleDrop(event)">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <div id="drop-label">Klik atau seret file foto ke sini</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">PNG, JPG maks. 2MB</div>
+            <input type="file" id="photo-input" name="photo" accept="image/*" style="display:none"
+                   onchange="previewPhoto(this)"/>
+          </div>
+          <div id="photo-preview" style="display:none;margin-top:10px">
+            <img id="preview-img" style="max-height:120px;border:1px solid var(--sand)"/>
+            <button type="button" onclick="clearPhoto()" class="btn btn-ghost btn-sm" style="margin-left:8px;vertical-align:top"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+
+        <hr class="divider"/>
+
+        {# Optional Variants #}
+        <div style="margin-bottom:20px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div>
+              <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--olive)">Variasi Produk</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Opsional — pisahkan nilai dengan koma (cth: Hitam, Putih, Navy)</div>
+            </div>
+            <span class="badge badge-neutral">Opsional</span>
+          </div>
+
+          <div id="variant-fields">
+            {# Dynamic suggestions per category #}
+          </div>
+
+          {# Manual add variant #}
+          <div id="extra-variants"></div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addVariantField()" style="margin-top:10px">
+            <i class="fas fa-plus"></i> Tambah Variasi Lain
+          </button>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center">
+          <i class="fas fa-plus-circle"></i> TAMBAH PRODUK
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const VARIANT_SUGGESTIONS = {
+  'Fashion':         [['color','Warna','Hitam, Putih, Navy, Terracotta'],['size','Ukuran','XS, S, M, L, XL, XXL'],['motif','Motif','Polos, Batik, Stripe, Kotak']],
+  'Elektronik':      [['storage','Kapasitas','64GB, 128GB, 256GB'],['color','Warna','Hitam, Silver, Gold']],
+  'Peralatan Dapur': [['material','Material','Stainless, Kayu, Keramik'],['size','Ukuran','Kecil 1L, Sedang 2L, Besar 3L']],
+  'Kecantikan':      [['skin','Jenis Kulit','Normal, Kering, Berminyak, Sensitif'],['volume','Volume','30ml, 50ml, 100ml, 150ml']],
+  'Furnitur':        [['material','Material','Kayu Jati, Mahoni, MDF, Rotan'],['color','Warna','Natural, Putih, Hitam, Walnut']],
+  'Outdoor':         [['size','Ukuran','S, M, L, XL, One Size'],['color','Warna','Hitam, Army Green, Navy, Oranye']],
+  'Buku':            [['format','Format','Softcover, Hardcover, E-Book']],
+  'Kesehatan':       [['qty','Jumlah Isi','30 Kapsul, 60 Kapsul, 90 Kapsul, 120 Kapsul']],
+};
+
+function updateVariantSuggestions(cat) {
+  const container = document.getElementById('variant-fields');
+  container.innerHTML = '';
+  const suggestions = VARIANT_SUGGESTIONS[cat] || [];
+  suggestions.forEach(([type, label, placeholder]) => {
+    container.innerHTML += `
+      <div class="form-group">
+        <label class="form-label">${label} <span style="font-weight:300;color:var(--text-muted)">(Opsional)</span></label>
+        <input class="form-control" type="text" name="variant_${type}"
+               placeholder="${placeholder}" />
+      </div>`;
+  });
+}
+
+function addVariantField() {
+  const ex = document.getElementById('extra-variants');
+  const idx = ex.children.length;
+  ex.innerHTML += `
+    <div class="form-grid" style="margin-top:10px;align-items:end">
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Tipe Variasi</label>
+        <input class="form-control" type="text" name="variant_extra_type_${idx}" placeholder="cth: warna, ukuran…"/>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Nilai (pisah koma)</label>
+        <div style="display:flex;gap:6px">
+          <input class="form-control" type="text" name="variant_extra_val_${idx}" placeholder="cth: Merah, Biru"/>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('.form-grid').remove()" style="flex-shrink:0">✕</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function previewPhoto(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('preview-img').src = e.target.result;
+      document.getElementById('photo-preview').style.display = '';
+      document.getElementById('drop-label').textContent = input.files[0].name;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function clearPhoto() {
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('drop-label').textContent = 'Klik atau seret file foto ke sini';
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    document.getElementById('photo-input').files = e.dataTransfer.files;
+    previewPhoto(document.getElementById('photo-input'));
+  }
+}
+
+// Init on load
+updateVariantSuggestions(document.getElementById('cat-select')?.value || 'Fashion');
+</script>
+{% endblock %}

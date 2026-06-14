@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan Sistem{% endblock %}
+{% block page_title %}Pengaturan Sistem{% endblock %}
+
+{% block content %}
+<div class="admin-page-centered">
+
+<div id="settings-tabs-container">
+  <div class="admin-tabs">
+    <button class="admin-tab-btn" data-tab="tab-general"><i class="fas fa-sliders-h"></i> Umum</button>
+    <button class="admin-tab-btn" data-tab="tab-db"><i class="fas fa-database"></i> Database</button>
+    <button class="admin-tab-btn" data-tab="tab-email"><i class="fas fa-envelope"></i> Email</button>
+    <button class="admin-tab-btn" data-tab="tab-maintenance"><i class="fas fa-tools"></i> Pemeliharaan</button>
+  </div>
+
+  {# General Settings #}
+  <div class="admin-tab-panel" id="tab-general">
+    <form method="POST" action="{{ '/admin/settings' }}">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-cog"></i> Pengaturan Umum</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Nama Aplikasi</label>
+            <input class="form-control" type="text" name="site_name" value="{{ settings.site_name }}"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Batas Upload File (MB)</label>
+            <input class="form-control" type="number" name="max_file_mb" value="{{ settings.max_file_mb }}" min="1" max="100"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Durasi Sesi (Jam)</label>
+            <input class="form-control" type="number" name="session_hours" value="{{ settings.session_hours }}" min="1" max="168"/>
+          </div>
+
+          {# Toggle rows #}
+          <div class="settings-section-title" style="margin-top:24px"><i class="fas fa-toggle-on"></i> Fitur Platform</div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <h4>Mode Maintenance</h4>
+              <p>Nonaktifkan akses publik ke platform sementara</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" name="maintenance" {% if settings.maintenance %}checked{% endif %}/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <h4>Registrasi Pengguna</h4>
+              <p>Izinkan pengguna baru mendaftar ke platform</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" name="registration" {% if settings.registration %}checked{% endif %}/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary mt-16">
+            <i class="fas fa-save"></i> Simpan Pengaturan
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {# Database Info #}
+  <div class="admin-tab-panel" id="tab-db">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-database"></i> Koneksi Database</h3></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div class="form-label">Host</div>
+            <div class="form-control" style="background:var(--bg-elevated);cursor:default">{{ settings.db_host }}</div>
+          </div>
+          <div>
+            <div class="form-label">Nama Database</div>
+            <div class="form-control" style="background:var(--bg-elevated);cursor:default">{{ settings.db_name }}</div>
+          </div>
+        </div>
+        <div class="mt-16" style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--success-dim);border-radius:var(--radius-md)">
+          <i class="fas fa-circle" style="color:var(--success);font-size:10px"></i>
+          <div>
+            <div style="font-weight:600;font-size:13px;color:var(--success)">Koneksi Aktif</div>
+            <div style="font-size:12px;color:var(--text-muted)">indonesiadb — SQLite (dev) / MySQL (prod)</div>
+          </div>
+        </div>
+        <div class="mt-16">
+          <div class="form-label">Connection String (Production)</div>
+          <code style="display:block;background:var(--charcoal);color:#a0d9a0;padding:12px 16px;border-radius:var(--radius-md);font-size:12px;word-break:break-all">
+            mysql+pymysql://user:password@localhost/indonesiadb
+          </code>
+        </div>
+        <div class="d-flex gap-12 mt-16">
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Backup dimulai...','info')">
+            <i class="fas fa-download"></i> Backup Database
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Optimasi selesai.','success')">
+            <i class="fas fa-broom"></i> Optimasi Tabel
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Email Config #}
+  <div class="admin-tab-panel" id="tab-email">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-envelope"></i> Konfigurasi Email SMTP</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">SMTP Host</label>
+            <input class="form-control" type="text" value="{{ settings.smtp_host }}"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SMTP Port</label>
+            <input class="form-control" type="number" value="{{ settings.smtp_port }}"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Pengirim</label>
+          <div class="input-wrap"><i class="fas fa-envelope"></i>
+            <input class="form-control" type="email" placeholder="noreply@luna.id"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password SMTP</label>
+          <div class="input-wrap"><i class="fas fa-lock"></i>
+            <input class="form-control" type="password" placeholder="App password"/>
+            <button type="button" class="pw-toggle fas fa-eye"></button>
+          </div>
+        </div>
+        <div class="d-flex gap-12">
+          <button class="btn btn-primary btn-sm" onclick="showToast('Email test dikirim!','success')">
+            <i class="fas fa-paper-plane"></i> Kirim Test Email
+          </button>
+          <button class="btn btn-ghost btn-sm">
+            <i class="fas fa-save"></i> Simpan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Maintenance #}
+  <div class="admin-tab-panel" id="tab-maintenance">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title"><i class="fas fa-tools"></i> Pemeliharaan Sistem</h3></div>
+      <div class="card-body">
+        <div style="display:grid;gap:14px">
+          <div style="padding:16px;background:var(--bg-elevated);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-weight:600;font-size:14px">Bersihkan Cache</div>
+              <div style="font-size:12px;color:var(--text-muted)">Hapus cache sesi dan file temporary</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Cache berhasil dibersihkan.','success')">
+              <i class="fas fa-broom"></i> Bersihkan
+            </button>
+          </div>
+          <div style="padding:16px;background:var(--bg-elevated);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-weight:600;font-size:14px">Reload Dataset</div>
+              <div style="font-size:12px;color:var(--text-muted)">Reload dataset_final_gabungan.csv ke memori</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Dataset berhasil direload.','success')">
+              <i class="fas fa-sync-alt"></i> Reload
+            </button>
+          </div>
+          <div style="padding:16px;background:var(--danger-dim);border-radius:var(--radius-md);border:1px solid rgba(184,84,80,.2);display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-weight:600;font-size:14px;color:var(--danger)">Reset Semua Sesi</div>
+              <div style="font-size:12px;color:var(--text-muted)">Paksa logout semua pengguna yang aktif</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="if(confirm('Reset semua sesi aktif?'))showToast('Semua sesi direset.','warning')">
+              <i class="fas fa-power-off"></i> Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>{# end settings-tabs-container #}
+</div>
+{% block scripts %}
+<script>
+(function() {
+  const btns   = document.querySelectorAll('.admin-tab-btn');
+  const panels = document.querySelectorAll('.admin-tab-panel');
+
+  function switchTab(targetId) {
+    btns.forEach(b => b.classList.toggle('active', b.dataset.tab === targetId));
+    panels.forEach(p => {
+      if (p.id === targetId) {
+        p.style.display = 'block';
+        p.classList.add('active');
+      } else {
+        p.style.display = 'none';
+        p.classList.remove('active');
+      }
+    });
+  }
+
+  btns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  // Show first tab on load
+  if (btns.length) switchTab(btns[0].dataset.tab);
+})();
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,31 @@
+order_id,product_id,product_name,category,seller_id,seller_name,seller_province,buyer_province,quantity,price,discount,shipping_cost,courier,status,rating,review,order_date,shipped_date,delivered_date,stock
+ORD-001,PRD-101,Laptop ASUS VivoBook 15,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Jawa Barat,1,8500000,500000,25000,JNE,Delivered,5,Produk sangat bagus dan cepat sampai,2024-01-03,2024-01-04,2024-01-06,45
+ORD-002,PRD-102,Sepatu Nike Air Max 270,Fashion,SEL-02,Fashion Hub Bandung,Jawa Barat,DKI Jakarta,2,1200000,120000,15000,SiCepat,Delivered,4,Kualitas oke sesuai gambar,2024-01-05,2024-01-06,2024-01-08,120
+ORD-003,PRD-103,Buku Python untuk Pemula,Buku,SEL-03,Gramedia Online,DKI Jakarta,Jawa Timur,3,89000,0,12000,J&T,Delivered,5,Buku bagus dan informatif,2024-01-07,2024-01-08,2024-01-11,200
+ORD-004,PRD-104,Kamera Sony Alpha A6400,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Bali,1,12500000,1000000,35000,JNE,Delivered,5,Kamera terbaik di kelasnya,2024-01-10,2024-01-11,2024-01-14,22
+ORD-005,PRD-105,Tas Ransel Eiger 30L,Outdoor,SEL-04,Outdoor World Yogyakarta,Jawa Tengah,Kalimantan Timur,1,450000,45000,20000,Pos,Processing,4,Masih menunggu,2024-01-12,,,85
+ORD-006,PRD-106,Headphone Sony WH-1000XM5,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Sumatera Utara,1,4500000,450000,30000,JNE,Shipped,0,,2024-01-14,2024-01-15,,35
+ORD-007,PRD-107,Blender Philips 2L,Peralatan Dapur,SEL-05,Home Appliance Surabaya,Jawa Timur,Jawa Tengah,1,350000,0,18000,SiCepat,Delivered,4,Bekerja dengan baik,2024-01-15,2024-01-16,2024-01-18,60
+ORD-008,PRD-108,Kemeja Batik Tulis,Fashion,SEL-06,Batik Nusantara Solo,Jawa Tengah,DKI Jakarta,2,250000,25000,12000,J&T,Delivered,5,Motif indah pengerjaan rapi,2024-01-17,2024-01-18,2024-01-20,150
+ORD-009,PRD-109,Suplemen Vitamin C 1000mg,Kesehatan,SEL-07,Health Plus Bandung,Jawa Barat,Jawa Barat,5,85000,0,8000,SiCepat,Delivered,4,Harga terjangkau kualitas bagus,2024-01-18,2024-01-19,2024-01-20,500
+ORD-010,PRD-110,Smart TV Samsung 43 inch,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,DKI Jakarta,1,6500000,650000,0,JNE,Delivered,5,Gambar jernih suara bagus,2024-01-20,2024-01-21,2024-01-22,18
+ORD-011,PRD-111,Meja Belajar Kayu Jati,Furnitur,SEL-08,Furniture Jepara,Jawa Tengah,Jawa Barat,1,1800000,180000,50000,Pos,Delivered,5,Kualitas kayu sangat baik,2024-01-22,2024-01-24,2024-01-30,10
+ORD-012,PRD-112,Sepatu Boots Casual Pria,Fashion,SEL-02,Fashion Hub Bandung,Jawa Barat,Sulawesi Selatan,1,380000,38000,22000,JNE,Processing,0,,2024-01-23,,,75
+ORD-013,PRD-113,Drone DJI Mini 3,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Bali,1,5200000,520000,35000,JNE,Shipped,0,,2024-01-25,2024-01-26,,8
+ORD-014,PRD-114,Rice Cooker Miyako 1.8L,Peralatan Dapur,SEL-05,Home Appliance Surabaya,Jawa Timur,Kalimantan Selatan,1,285000,0,18000,J&T,Delivered,4,Sesuai spesifikasi,2024-01-26,2024-01-27,2024-01-30,90
+ORD-015,PRD-115,Jersey Bola Barcelona,Fashion,SEL-09,Sport Center Makassar,Sulawesi Selatan,Jawa Timur,2,175000,0,15000,SiCepat,Delivered,3,Bahan agak tipis,2024-01-28,2024-01-29,2024-02-01,200
+ORD-016,PRD-116,Parfum Nivea Original,Kecantikan,SEL-10,Beauty World Jakarta,DKI Jakarta,Jawa Barat,3,125000,12500,10000,SiCepat,Delivered,5,Wangi tahan lama,2024-01-30,2024-01-31,2024-02-02,300
+ORD-017,PRD-117,Novel Laskar Pelangi,Buku,SEL-03,Gramedia Online,DKI Jakarta,DKI Jakarta,1,95000,9500,0,SiCepat,Delivered,5,Buku inspiratif wajib baca,2024-02-01,2024-02-01,2024-02-02,180
+ORD-018,PRD-118,Power Bank Xiaomi 20000mAh,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Sumatera Selatan,1,350000,35000,20000,J&T,Delivered,4,Kapasitas besar harga oke,2024-02-03,2024-02-04,2024-02-07,110
+ORD-019,PRD-119,Tenda Camping 4 Orang,Outdoor,SEL-04,Outdoor World Yogyakarta,Jawa Tengah,Jawa Timur,1,850000,85000,30000,Pos,Processing,0,,2024-02-05,,,25
+ORD-020,PRD-120,Lemari Pakaian 3 Pintu,Furnitur,SEL-08,Furniture Jepara,Jawa Tengah,DKI Jakarta,1,3200000,320000,75000,Pos,Delivered,5,Kualitas premium harga worth it,2024-02-07,2024-02-10,2024-02-18,5
+ORD-021,PRD-121,iPhone 15 Pro Max,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,DKI Jakarta,1,22000000,2000000,0,JNE,Delivered,5,Flagship terbaik 2024,2024-02-10,2024-02-11,2024-02-12,15
+ORD-022,PRD-122,Sepatu Lari Adidas Ultraboost,Fashion,SEL-02,Fashion Hub Bandung,Jawa Barat,Jawa Tengah,1,2200000,220000,18000,JNE,Delivered,5,Nyaman untuk lari jarak jauh,2024-02-12,2024-02-13,2024-02-15,55
+ORD-023,PRD-123,Kursi Gaming ErgoMax,Furnitur,SEL-08,Furniture Jepara,Jawa Tengah,Jawa Barat,1,2800000,280000,60000,Pos,Shipped,0,,2024-02-14,2024-02-16,,12
+ORD-024,PRD-124,Mixer Audio Yamaha,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Bali,1,3800000,380000,30000,JNE,Delivered,4,Kualitas sound profesional,2024-02-16,2024-02-17,2024-02-20,20
+ORD-025,PRD-125,Masker N95 Box 20pcs,Kesehatan,SEL-07,Health Plus Bandung,Jawa Barat,Kalimantan Timur,3,125000,0,15000,J&T,Delivered,4,Standar medis terjamin,2024-02-18,2024-02-19,2024-02-22,800
+ORD-026,PRD-126,Kulkas LG 2 Pintu 330L,Peralatan Dapur,SEL-05,Home Appliance Surabaya,Jawa Timur,Jawa Barat,1,5800000,580000,100000,Pos,Delivered,5,Hemat listrik kapasitas besar,2024-02-20,2024-02-22,2024-03-01,8
+ORD-027,PRD-127,Buku Atomic Habits,Buku,SEL-03,Gramedia Online,DKI Jakarta,Sulawesi Utara,1,120000,12000,15000,J&T,Processing,0,,2024-02-22,,,220
+ORD-028,PRD-128,Smartwatch Garmin Fenix 7,Elektronik,SEL-01,TechStore Jakarta,DKI Jakarta,Jawa Timur,1,8900000,890000,25000,JNE,Delivered,5,Fitur lengkap akurasi tinggi,2024-02-24,2024-02-25,2024-02-28,18
+ORD-029,PRD-129,Hijab Satin Premium,Fashion,SEL-11,Hijab Fashion Jakarta,DKI Jakarta,DKI Jakarta,4,85000,8500,0,SiCepat,Delivered,5,Bahan lembut tidak licin,2024-02-26,2024-02-26,2024-02-27,500
+ORD-030,PRD-130,Sepeda Lipat Dahon 20,Outdoor,SEL-04,Outdoor World Yogyakarta,Jawa Tengah,DKI Jakarta,1,4500000,450000,50000,Pos,Shipped,0,,2024-02-28,2024-03-01,,6

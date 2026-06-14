@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+{% block title %}Profil Saya{% endblock %}
+{% block page_title %}Profil Saya{% endblock %}
+
+{% block content %}
+
+{# Back button #}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali</button>
+</div>
+
+<div class="profile-layout">
+
+  {# ── Sidebar card ── #}
+  <div>
+    <div class="profile-card">
+      <div class="profile-avatar">{{ session['user']['name'][0]|upper }}</div>
+      <div class="profile-name">{{ session['user']['name'] }}</div>
+      <div class="profile-email">{{ session['user']['email'] }}</div>
+      <div style="margin-top:8px">
+        <span class="badge badge-tc">{{ session['user']['role']|capitalize }}</span>
+        {% if session['user'].get('province') %}
+        <span class="badge badge-neutral" style="margin-left:6px"><i class="fas fa-map-marker-alt" style="font-size:10px"></i> {{ session['user']['province'] }}</span>
+        {% endif %}
+      </div>
+
+      <div class="tab-list" role="tablist" style="margin-top:18px">
+        <button class="tab-btn" role="tab" data-tab="tab-info"    aria-selected="true"><i class="fas fa-user"></i> Informasi</button>
+        {% if role == 'customer' %}
+        <button class="tab-btn" role="tab" data-tab="tab-orders"  aria-selected="false"><i class="fas fa-shopping-bag"></i> Pesanan Saya</button>
+        {% endif %}
+        <button class="tab-btn" role="tab" data-tab="tab-address" aria-selected="false"><i class="fas fa-map-marker-alt"></i> Alamat</button>
+        <button class="tab-btn" role="tab" data-tab="tab-cs"      aria-selected="false"><i class="fas fa-comment-alt"></i> Hubungi CS</button>
+        <button class="tab-btn" role="tab" data-tab="tab-security"aria-selected="false"><i class="fas fa-lock"></i> Keamanan</button>
+      </div>
+
+      <div class="profile-account-actions">
+        <div style="font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);padding:4px 0 6px">Akun</div>
+        <a href="/switch-account" class="profile-account-btn"><i class="fas fa-user-circle" style="color:var(--info)"></i> Ganti Akun <span style="margin-left:auto;font-size:10px;color:var(--text-muted)">→</span></a>
+        <a href="/logout" class="profile-account-btn danger"><i class="fas fa-sign-out-alt" style="color:var(--danger)"></i> Logout <span style="margin-left:auto;font-size:10px;color:var(--text-muted)">→</span></a>
+      </div>
+    </div>
+  </div>
+
+  {# ── Tab panels ── #}
+  <div>
+
+    {# Info #}
+    <div class="tab-panel card" id="tab-info">
+      <div class="card-header"><h3 class="card-title">Informasi Akun</h3></div>
+      <div class="card-body">
+        <form method="POST" action="/profile">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Nama Lengkap</label>
+              <input class="form-control" type="text" name="name" value="{{ session['user']['name'] }}" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-control" type="email" name="email" value="{{ session['user']['email'] }}" required/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Provinsi</label>
+            <select class="form-control" name="province">
+              <option value="">— Pilih Provinsi —</option>
+              {% for prov in provinces %}
+              <option value="{{ prov }}" {% if session['user'].get('province','')==prov %}selected{% endif %}>{{ prov }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Perubahan</button>
+        </form>
+      </div>
+    </div>
+
+    {# ── PESANAN SAYA with progress steps ── #}
+    {% if role == "customer" %}
+    <div class="tab-panel card" id="tab-orders" hidden>
+      <div class="card-header"><h3 class="card-title">Pesanan Saya</h3></div>
+      <div class="card-body" style="padding:0">
+
+        {# Status filter tabs — Processing = sudah bayar/dikemas #}
+        <div style="display:flex;gap:1px;background:var(--sand);border-bottom:1px solid var(--sand)">
+          {% for status_key, label in [('all','Semua'),('Processing','Dikemas'),('Shipped','Dikirim'),('Delivered','Selesai')] %}
+          <button class="order-filter-btn {% if loop.first %}active{% endif %}"
+                  onclick="filterOrders('{{ status_key }}',this)"
+                  style="padding:10px 16px;font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;background:var(--warm-white);border:none;cursor:pointer;color:var(--olive-light);transition:all .18s;font-family:'DM Sans',sans-serif">
+            {{ label }}
+          </button>
+          {% endfor %}
+        </div>
+
+        {% if orders %}
+        <div id="orders-container">
+          {% for o in orders %}
+          <div class="order-item-card" data-status="{{ o.status }}" style="padding:20px 24px;border-bottom:1px solid var(--sand)">
+
+            {# Order header #}
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+              <div style="font-family:monospace;font-size:12px;color:var(--terracotta)">{{ o.id }}</div>
+              <div>
+                <span class="badge
+                  {% if o.status=='Delivered' %}badge-success
+                  {% elif o.status=='Shipped' %}badge-info
+                  {% elif o.status=='Processing' %}badge-sage
+                  {% else %}badge-danger{% endif %}">
+                  {% if o.status=='Processing' %}Dikemas
+                  {% elif o.status=='Shipped' %}Dikirim
+                  {% elif o.status=='Delivered' %}Selesai
+                  {% elif o.status=='Cancelled' %}Dibatalkan
+                  {% else %}{{ o.status }}{% endif %}
+                </span>
+              </div>
+            </div>
+
+            {# Product summary #}
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+              <div style="width:44px;height:44px;border-radius:8px;overflow:hidden;flex-shrink:0">
+                <img src="{{ get_product_image(o.product_name, o.category, image_url=o.get('image_url')) }}" 
+                    alt="{{ o.product_name }}" 
+                    style="width:100%;height:100%;object-fit:cover;">
+              </div>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ o.product_name }}</div>
+                <div style="font-size:11px;color:var(--text-muted)">{{ o.courier }} · {{ o.order_date|dateformat }}</div>
+              </div>
+              <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--olive);flex-shrink:0">{{ (o.price * o.quantity)|rupiah }}</div>
+            </div>
+
+            {# ── Progress step bar — Processing = step 1 (Dikemas) ── #}
+            {% set step_map = {'Processing':1,'Shipped':2,'Delivered':3} %}
+            {% set cur = step_map.get(o.status, 0) %}
+            <div style="position:relative;display:flex;align-items:center;background:var(--cream);border:1px solid var(--sand);border-radius:4px;margin-bottom:12px;padding:16px 24px">
+              <div style="position:absolute;top:50%;left:60px;right:60px;height:1px;background:var(--sand);z-index:0;transform:translateY(-50%)"></div>
+              {% for step_label, step_icon in [('Bayar','fa-check'),('Dikemas','fa-box'),('Dikirim','fa-truck'),('Selesai','fa-star')] %}
+              {% set sn = loop.index0 %}
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1">
+                <div style="width:34px;height:34px;
+                  background:{% if sn <= cur %}var(--terracotta){% else %}var(--cream){% endif %};
+                  border:1px solid {% if sn <= cur %}var(--terracotta){% else %}var(--sand){% endif %};
+                  display:flex;align-items:center;justify-content:center;font-size:14px;
+                  color:{% if sn <= cur %}#fff{% else %}var(--text-muted){% endif %}">
+                  {% if sn < cur %}<i class="fas fa-check" style="font-size:12px"></i>
+                  {% else %}<i class="fas {{ step_icon }}"></i>{% endif %}
+                </div>
+                <div style="font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;
+                  color:{% if sn <= cur %}var(--terracotta){% else %}var(--text-muted){% endif %};text-align:center">
+                  {{ step_label }}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            {# Action buttons — Processing = sudah dibayar, penjual sedang kemas #}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              {% if o.status == 'Delivered' %}
+              <button class="btn btn-ghost btn-sm" onclick="showToast('Fitur beri penilaian segera hadir!','info')">
+                <i class="fas fa-star"></i> Beri Penilaian
+              </button>
+              <a href="/products/{{ o.product_id }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-redo"></i> Beli Lagi
+              </a>
+              {% elif o.status == 'Shipped' %}
+              <button class="btn btn-ghost btn-sm" onclick="showToast('Pesanan dalam perjalanan — estimasi 1-3 hari.','info')">
+                <i class="fas fa-map-marker-alt"></i> Lacak Pengiriman
+              </button>
+              {% elif o.status == 'Processing' %}
+              <button class="btn btn-ghost btn-sm" onclick="showToast('Penjual sedang menyiapkan pesananmu.','info')">
+                <i class="fas fa-box"></i> Sedang Dikemas
+              </button>
+              {% elif o.status == 'Cancelled' %}
+              <button class="btn btn-ghost btn-sm" disabled>
+                <i class="fas fa-times"></i> Pesanan Dibatalkan
+              </button>
+              {% endif %}
+              <button class="btn btn-ghost btn-sm" onclick="window.location='/chat'">
+                <i class="fas fa-comment-alt"></i> Hubungi CS
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:48px">
+          <i class="fas fa-shopping-bag"></i>
+          <h3>Belum ada pesanan</h3>
+          <p>Mulai belanja dan pesanan Anda akan muncul di sini.</p>
+          <a href="/products" class="btn btn-primary" style="margin-top:14px"><i class="fas fa-store"></i> Mulai Belanja</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Address tab #}
+    {% endif %}
+    <div class="tab-panel card" id="tab-address" hidden>
+      <div class="card-header">
+        <h3 class="card-title">Alamat Pengiriman</h3>
+        <a href="/address" class="btn btn-ghost btn-sm"><i class="fas fa-external-link-alt"></i> Kelola Lengkap</a>
+      </div>
+      <div class="card-body">
+        {% set addresses = session.get('addresses',[]) %}
+        {% if addresses %}
+          {% for addr in addresses[:3] %}
+          <div class="address-card {% if addr.is_default %}default{% endif %}" style="margin-bottom:10px">
+            <div class="address-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <div class="address-content">
+              <div class="address-label">{{ addr.label }}{% if addr.is_default %} · Utama{% endif %}</div>
+              <div class="address-name">{{ addr.name }}</div>
+              <div class="address-phone">{{ addr.phone }}</div>
+              <div class="address-text">{{ addr.address }}, {{ addr.city }}, {{ addr.province }}</div>
+            </div>
+          </div>
+          {% endfor %}
+          {% if addresses|length > 3 %}
+          <div style="text-align:center;padding:8px;font-size:12px;color:var(--text-muted)">+{{ addresses|length - 3 }} alamat lainnya</div>
+          {% endif %}
+        {% else %}
+        <div class="empty-state" style="padding:36px">
+          <i class="fas fa-map-marker-alt"></i>
+          <h3>Belum ada alamat</h3>
+          <a href="/address" class="btn btn-primary" style="margin-top:12px"><i class="fas fa-plus"></i> Tambah Alamat</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ── CS TAB ── #}
+    <div class="tab-panel card" id="tab-cs" hidden>
+      <div class="card-header"><h3 class="card-title">💬 Hubungi Customer Service</h3></div>
+      <div class="card-body">
+        <div style="background:var(--olive);padding:18px 20px;display:flex;align-items:center;gap:14px;margin-bottom:20px;border-radius:4px">
+          <div style="
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(145deg, #1F2A1F, #2C3A2C);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(31, 42, 31, 0.35),
+                        inset 0 3px 8px rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.12);
+            flex-shrink: 0;
+          ">
+            <span style="
+              font-family: 'Bebas Neue', sans-serif;
+              font-size: 34px;
+              font-weight: 800;
+              color: #ffffff;
+              text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+              letter-spacing: -2px;
+            ">L</span>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:14px;color:#fff">Admin LUNA</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.6)">Customer Service · Biasanya membalas dalam beberapa menit</div>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.7)">
+            <div style="width:7px;height:7px;border-radius:50%;background:#4ade80"></div> Online
+          </div>
+        </div>
+
+        <div style="margin-bottom:20px">
+          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px">Topik Bantuan Cepat</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            {% for topic in ['Status Pesanan','Pembayaran','Retur & Refund','Produk Rusak','Pengiriman','Lainnya'] %}
+            <button class="btn btn-ghost btn-sm" onclick="quickTopic('{{ topic }}')">{{ topic }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div id="quick-msg-area" style="display:none;margin-bottom:16px;padding:12px 14px;background:var(--cream);border:1px solid var(--sand);font-size:13px;color:var(--olive)">
+          Topik dipilih: <strong id="selected-topic"></strong>
+        </div>
+
+        <textarea id="cs-message" class="form-control" rows="4" placeholder="Tulis pesan Anda di sini… (contoh: Pesanan ORD-030 belum sampai)"></textarea>
+
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn btn-primary flex-1" style="justify-content:center" onclick="sendCsMessage()">
+            <i class="fas fa-paper-plane"></i> Kirim Pesan
+          </button>
+          <a href="/chat" class="btn btn-ghost"><i class="fas fa-comments"></i> Buka Chat</a>
+        </div>
+
+        <div style="margin-top:16px;padding:12px 14px;background:var(--cream);border:1px solid var(--sand);font-size:11px;color:var(--text-muted)">
+          <i class="fas fa-info-circle"></i>
+          Tim CS kami beroperasi <strong>Senin–Sabtu 08:00–20:00 WIB</strong>.
+          Respons rata-rata dalam <strong>15 menit</strong>.
+        </div>
+      </div>
+    </div>
+
+    {# Security #}
+    <div class="tab-panel card" id="tab-security" hidden>
+      <div class="card-header"><h3 class="card-title">Keamanan Akun</h3></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Password Saat Ini</label>
+          <div class="input-wrap"><i class="fas fa-lock"></i>
+            <input class="form-control" type="password" placeholder="Masukkan password lama" id="pw-old"/>
+            <button type="button" class="pw-toggle fas fa-eye"></button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Password Baru</label>
+            <div class="input-wrap"><i class="fas fa-lock"></i>
+              <input class="form-control" type="password" placeholder="Min. 8 karakter" id="pw-new"/>
+              <button type="button" class="pw-toggle fas fa-eye"></button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Konfirmasi Password</label>
+            <div class="input-wrap"><i class="fas fa-lock"></i>
+              <input class="form-control" type="password" placeholder="Ulangi password" id="pw-confirm"/>
+              <button type="button" class="pw-toggle fas fa-eye"></button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="checkPw()"><i class="fas fa-key"></i> Ganti Password</button>
+        <hr class="divider"/>
+        <div style="background:var(--danger-dim);border:1px solid rgba(184,80,64,.2);padding:16px 20px">
+          <div style="font-weight:600;font-size:13px;color:var(--danger);margin-bottom:4px"><i class="fas fa-exclamation-triangle"></i> Zona Berbahaya</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Tindakan berikut bersifat permanen.</p>
+          <div style="display:flex;gap:10px">
+            <a href="/switch-account" class="btn btn-ghost btn-sm"><i class="fas fa-user-circle"></i> Ganti Akun</a>
+            <a href="/logout" class="btn btn-danger btn-sm"><i class="fas fa-sign-out-alt"></i> Logout</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* Tab switching */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===target?'true':'false'));
+    document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== target; });
+  });
+});
+document.querySelector('.tab-btn')?.click();
+
+/* Order filter */
+function filterOrders(status, btn) {
+  document.querySelectorAll('.order-filter-btn').forEach(b => {
+    b.classList.remove('active');
+    b.style.color = 'var(--olive-light)';
+    b.style.borderBottom = 'none';
+    b.style.background = 'var(--warm-white)';
+  });
+  btn.classList.add('active');
+  btn.style.color = 'var(--terracotta)';
+  btn.style.borderBottom = '2px solid var(--terracotta)';
+  btn.style.background = 'var(--cream)';
+
+  document.querySelectorAll('.order-item-card').forEach(card => {
+    card.style.display = (status === 'all' || card.dataset.status === status) ? '' : 'none';
+  });
+}
+// Init filter style
+document.querySelector('.order-filter-btn.active')?.click();
+
+/* CS quick topic */
+function quickTopic(topic) {
+  document.getElementById('selected-topic').textContent = topic;
+  document.getElementById('quick-msg-area').style.display = '';
+  const msg = document.getElementById('cs-message');
+  msg.value = 'Halo, saya ingin bertanya tentang: ' + topic + '.\n\n';
+  msg.focus();
+}
+
+/* Send CS message */
+async function sendCsMessage() {
+  const text = document.getElementById('cs-message').value.trim();
+  if (!text) { showToast('Tulis pesan terlebih dahulu.','warning'); return; }
+  try {
+    const res  = await fetch('/chat/send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showToast('Pesan terkirim! Tim CS akan segera membalas.','success');
+      document.getElementById('cs-message').value = '';
+    }
+  } catch(_) {
+    showToast('Pesan tersimpan. Buka halaman chat untuk melihat balasan.','info');
+  }
+}
+
+/* Password change */
+function checkPw() {
+  const pw1 = document.getElementById('pw-new')?.value;
+  const pw2 = document.getElementById('pw-confirm')?.value;
+  if (!pw1 || pw1.length < 8) { showToast('Password baru minimal 8 karakter.','warning'); return; }
+  if (pw1 !== pw2) { showToast('Konfirmasi password tidak cocok.','danger'); return; }
+  showToast('Password berhasil diperbarui!','success');
+}
+</script>
+{% endblock %}

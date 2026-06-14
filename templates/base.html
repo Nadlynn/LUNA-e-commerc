@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, width=device-width, initial-scale=1.0">
+  <title>{% block title %}LUNA{% endblock %} — Marketplace Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="flash-container" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash {{ category }}" role="alert">
+      <i class="fas fa-{% if category=='success' %}check-circle{% elif category=='danger' %}exclamation-circle{% elif category=='warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+      <span>{{ message }}</span>
+      <button class="flash-close" aria-label="Tutup">✕</button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+{% if session.get('user') %}
+{% set u = session['user'] %}
+{% set role = u.role %}
+
+{# Search bar only shows for: customer home/products/wishlist, seller dashboard/orders #}
+{% set show_search = (role == 'customer' and request.endpoint in ['home','products','product_detail','wishlist']) %}
+{% set show_seller_search = (role == 'seller' and request.endpoint == 'seller_dashboard') %}
+{% set show_admin_search = false %}
+
+{# Cart drawer — customer only #}
+{% if role == 'customer' %}
+<div class="drawer-overlay" id="cart-drawer-overlay" aria-hidden="true"></div>
+<div class="drawer" id="cart-drawer" role="dialog" aria-label="Keranjang Belanja">
+  <div class="drawer-header">
+    <h2 class="drawer-title"><i class="fas fa-shopping-bag" style="color:var(--terracotta);margin-right:8px"></i>Keranjang</h2>
+    <button class="drawer-close" id="cart-drawer-close" aria-label="Tutup">✕</button>
+  </div>
+  <div class="drawer-body" id="cart-drawer-body">
+    <div class="cart-empty"><i class="fas fa-shopping-bag"></i><p>Memuat…</p></div>
+  </div>
+  <div class="drawer-footer" id="cart-drawer-footer" style="display:none">
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total Belanja</span>
+      <span class="cart-total-value" id="cart-total-val">Rp 0</span>
+    </div>
+    <a href="/checkout" class="btn btn-primary w-full" style="justify-content:center">
+      <i class="fas fa-credit-card"></i> Checkout Sekarang
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{# Notification Panel #}
+<div class="notif-panel" id="notif-panel" role="dialog" aria-label="Notifikasi">
+  <div class="notif-header">
+    <span class="notif-title">Notifikasi</span>
+    <button class="notif-mark-all" onclick="markAllRead()">Tandai semua dibaca</button>
+  </div>
+  <div id="notif-list">
+    <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px">
+      <i class="fas fa-spinner fa-spin"></i> Memuat…
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Navigasi utama">
+
+    <div class="sidebar-brand">
+      <div style="width:42px; height:42px; background:var(--olive); border-radius:10px; 
+                  display:flex; align-items:center; justify-content:center; color:white; 
+                  font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:600;">
+        L
+      </div>
+      
+      <div>
+        <div class="brand-text">LUN<span>A</span></div>
+        <div class="brand-sub">Marketplace · Analytics</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% if role == 'customer' %}
+        <span class="nav-label">Menu Utama</span>
+        <a href="/home"     class="nav-item {% if request.endpoint=='home' %}active{% endif %}"><i class="fas fa-home"></i> Beranda</a>
+        <a href="/products" class="nav-item {% if request.endpoint in ['products','product_detail'] %}active{% endif %}"><i class="fas fa-store"></i> Produk</a>
+        <a href="/wishlist" class="nav-item {% if request.endpoint=='wishlist' %}active{% endif %}">
+          <i class="far fa-heart"></i> Wishlist
+          {% if session.get('wishlist') and session['wishlist']|length > 0 %}<span class="nav-badge wishlist-badge">{{ session['wishlist']|length }}</span>{% endif %}
+        </a>
+        <span class="nav-label">Akun</span>
+        <a href="/profile"  class="nav-item {% if request.endpoint=='profile' %}active{% endif %}"><i class="fas fa-user-circle"></i> Profil Saya</a>
+        <a href="/chat"     class="nav-item {% if request.endpoint=='chat' %}active{% endif %}"><i class="fas fa-comment-alt"></i> Hubungi CS</a>
+
+      {% elif role == 'seller' %}
+        <span class="nav-label">Toko Saya</span>
+        <a href="/seller"              class="nav-item {% if request.endpoint=='seller_dashboard' %}active{% endif %}"><i class="fas fa-chart-line"></i> Dashboard</a>
+        <a href="/seller/orders"       class="nav-item {% if request.endpoint=='seller_orders' %}active{% endif %}"><i class="fas fa-list-alt"></i> Pesanan</a>
+        <a href="/seller/products/add" class="nav-item {% if request.endpoint=='seller_add_product' %}active{% endif %}"><i class="fas fa-plus-circle"></i> Tambah Produk</a>
+        <a href="/seller/reviews"      class="nav-item {% if request.endpoint=='seller_reviews' %}active{% endif %}"><i class="fas fa-star"></i> Rating & Ulasan</a>
+        <span class="nav-label">Akun</span>
+        <a href="/profile"             class="nav-item {% if request.endpoint=='profile' %}active{% endif %}"><i class="fas fa-user-circle"></i> Profil</a>
+
+      {% elif role == 'admin' %}
+        <span class="nav-label">Administrasi</span>
+        <a href="/admin"               class="nav-item {% if request.endpoint=='admin_dashboard' %}active{% endif %}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        <a href="/admin/orders"        class="nav-item {% if request.endpoint=='admin_orders' %}active{% endif %}"><i class="fas fa-list-alt"></i> Pesanan</a>
+        <a href="/admin/products"      class="nav-item {% if request.endpoint=='admin_products' %}active{% endif %}"><i class="fas fa-boxes"></i> Produk</a>
+        <span class="nav-label">Manajemen</span>
+        <a href="/admin/users"         class="nav-item {% if request.endpoint=='admin_users' %}active{% endif %}"><i class="fas fa-users"></i> Pengguna</a>
+        <a href="/admin/sellers"       class="nav-item {% if request.endpoint=='admin_sellers' %}active{% endif %}"><i class="fas fa-store-alt"></i> Penjual</a>
+        <a href="/admin/analytics"     class="nav-item {% if request.endpoint=='admin_analytics' %}active{% endif %}"><i class="fas fa-chart-bar"></i> Analitik</a>
+        <a href="/admin/model-ai"      class="nav-item {% if request.endpoint=='admin_model_ai' %}active{% endif %}"><i class="fas fa-robot"></i> Model Rekomendasi</a>
+        <span class="nav-label">Sistem</span>
+        <a href="/admin/landing-monitor" class="nav-item {% if request.endpoint=='admin_landing_monitor' %}active{% endif %}"><i class="fas fa-desktop"></i> Monitor Landing</a>
+        <a href="/chat/admin"           class="nav-item {% if request.endpoint=='chat_admin' %}active{% endif %}"><i class="fas fa-inbox"></i> Pesan User</a>
+        <a href="/admin/settings"       class="nav-item {% if request.endpoint=='admin_settings' %}active{% endif %}"><i class="fas fa-cog"></i> Pengaturan</a>
+        <a href="/admin/profile"        class="nav-item {% if request.endpoint=='admin_profile' %}active{% endif %}"><i class="fas fa-user-shield"></i> Profil Admin</a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" id="user-trigger" tabindex="0" aria-haspopup="true" onclick="window.location='/profile'">
+        <div class="user-avatar">{{ u.name[0]|upper }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ u.name }}</div>
+          <div class="user-role">{{ u.role }}</div>
+        </div>
+        <i class="fas fa-chevron-up" style="font-size:10px;color:var(--text-muted)"></i>
+      </div>
+      <div class="user-dropdown" id="user-dropdown" role="menu">
+        {% if role == 'admin' %}
+        <a href="/admin/profile" class="dropdown-item" role="menuitem"><i class="fas fa-user-shield"></i> Profil Admin</a>
+        <a href="/admin/settings" class="dropdown-item" role="menuitem"><i class="fas fa-cog"></i> Pengaturan</a>
+        <a href="/admin/model-ai" class="dropdown-item" role="menuitem"><i class="fas fa-robot"></i> Model AI Tracker</a>
+        {% else %}
+        <a href="/profile" class="dropdown-item" role="menuitem"><i class="fas fa-user"></i> Profil Saya</a>
+        {% endif %}
+        <div class="dropdown-item" onclick="toggleTheme()" role="menuitem"><i class="fas fa-moon" data-theme-icon></i> Ganti Tema</div>
+        <hr class="divider" style="margin:4px 0"/>
+        <a href="/switch-account" class="dropdown-item" role="menuitem"><i class="fas fa-user-circle" style="color:var(--info)"></i> Ganti Akun</a>
+        <a href="/logout" class="dropdown-item danger" role="menuitem"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </div>
+    </div>
+  </aside>
+
+  <div id="sidebar-overlay" aria-hidden="true"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="topbar-hamburger" id="hamburger" aria-label="Menu"><i class="fas fa-bars"></i></button>
+      <h1 class="topbar-title">{% block page_title %}{% endblock %}</h1>
+
+      {# Search — conditionally shown per role/page #}
+      {% if show_search %}
+      {# Customer search — real input in topbar, panel opens below #}
+      <div id="search-wrap" style="flex:1;max-width:520px;margin:0 auto;position:relative">
+        <div style="display:flex;align-items:center;gap:10px;
+                    background:var(--cream);border:1px solid var(--sand);
+                    padding:9px 16px;transition:border-color .18s"
+             id="search-box">
+          <i class="fas fa-search" style="color:var(--text-muted);font-size:13px;flex-shrink:0"></i>
+          <input id="search-input" type="text" autocomplete="off" aria-label="Cari produk"
+                 placeholder="Cari produk…"
+                 style="flex:1;background:none;border:none;outline:none;
+                        font-size:13px;font-family:var(--font-body);color:var(--charcoal);
+                        letter-spacing:.3px;min-width:0"/>
+          <button id="search-clear" onclick="clearSearch()"
+                  style="display:none;background:none;border:none;cursor:pointer;
+                         color:var(--text-muted);font-size:14px;padding:0;flex-shrink:0">✕</button>
+        </div>
+
+        {# Results panel — slides down below the input #}
+        <div id="search-results"
+             style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;
+                    background:var(--warm-white);border:1px solid var(--sand);
+                    border-top:2px solid var(--terracotta);
+                    box-shadow:0 12px 40px rgba(44,43,39,.18);
+                    z-index:1000;max-height:70vh;overflow-y:auto"></div>
+      </div>
+
+      {% elif show_seller_search %}
+      {# Seller search — hanya di dashboard toko #}
+      <div class="topbar-search" id="seller-search-wrap">
+        <i class="fas fa-search"></i>
+        <input type="text" id="seller-search-input" placeholder="Cari produk toko…" autocomplete="off"/>
+        <div id="seller-search-results"
+             style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;
+                    background:var(--warm-white);border:1px solid var(--sand);
+                    box-shadow:0 8px 24px rgba(44,43,39,.15);z-index:200;max-height:320px;overflow-y:auto"></div>
+      </div>
+
+      {% elif show_admin_search %}
+      {# Admin search — cari produk, user, pesanan #}
+      <div class="topbar-search" id="admin-search-wrap">
+        <i class="fas fa-search"></i>
+        <input type="text" id="admin-search-input" placeholder="Cari produk, user, pesanan…" autocomplete="off"/>
+        <div id="admin-search-results"
+             style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;
+                    background:var(--warm-white);border:1px solid var(--sand);
+                    box-shadow:0 8px 24px rgba(44,43,39,.15);z-index:200;max-height:360px;overflow-y:auto"></div>
+      </div>
+      {% else %}
+      <div style="flex:1"></div>
+      {% endif %}
+
+      <div class="topbar-actions">
+        <button class="topbar-btn" onclick="toggleTheme()" aria-label="Tema">
+          <i class="fas fa-moon" data-theme-icon></i>
+        </button>
+
+        {# Customer-only: wishlist + cart + mobile search icon #}
+        {% if role == 'customer' %}
+        {% if show_search %}
+        <button class="topbar-btn mobile-search-btn" onclick="var i=document.getElementById('search-input');if(i){i.focus();}" aria-label="Cari"
+                style="display:none">
+          <i class="fas fa-search"></i>
+        </button>
+        {% endif %}
+        <a href="/wishlist" class="topbar-btn" aria-label="Wishlist">
+          <i class="far fa-heart"></i>
+        </a>
+        <button class="topbar-btn" id="btn-open-cart" aria-label="Keranjang">
+          <i class="fas fa-shopping-bag"></i>
+          {% set cc = session.get('cart',{}).values()|sum %}
+          {% if cc > 0 %}<span class="badge-dot cart-badge">{{ cc }}</span>{% endif %}
+        </button>
+        {% endif %}
+
+        <button class="topbar-btn" id="btn-open-notif" aria-label="Notifikasi">
+          <i class="far fa-bell"></i>
+          <span class="badge-dot notif-badge" id="notif-badge-top" style="display:none">0</span>
+        </button>
+      </div>
+    </header>
+
+    {# Page content — centered with max-width #}
+    <div class="page-content">
+      <div class="content-centered">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </main>
+</div>
+
+{# Bottom nav — customer only #}
+{% if role == 'customer' %}
+<nav class="bottom-nav" aria-label="Navigasi bawah">
+  <div class="bottom-nav-inner">
+    <a href="/home"     class="bottom-nav-item {% if request.endpoint=='home' %}active{% endif %}"><i class="fas fa-home"></i><span>Beranda</span></a>
+    <a href="/products" class="bottom-nav-item {% if request.endpoint in ['products','product_detail'] %}active{% endif %}"><i class="fas fa-store"></i><span>Produk</span></a>
+    <a href="/wishlist" class="bottom-nav-item {% if request.endpoint=='wishlist' %}active{% endif %}"><i class="far fa-heart"></i><span>Wishlist</span></a>
+    <button class="bottom-nav-item" onclick="openCartDrawer()" style="border:none;background:none"><i class="fas fa-shopping-bag"></i><span>Keranjang</span></button>
+    <a href="/profile"  class="bottom-nav-item {% if request.endpoint=='profile' %}active{% endif %}"><i class="fas fa-user"></i><span>Profil</span></a>
+  </div>
+</nav>
+{% endif %}
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+{# Global Delete Modal #}
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-icon"><i class="fas fa-trash"></i></div>
+    <h3>Konfirmasi Hapus</h3>
+    <p>Yakin ingin menghapus <strong id="delete-name"></strong>?<br>Tindakan ini tidak dapat dibatalkan.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel">Batal</button>
+      <form id="delete-form" method="POST" style="flex:1">
+        <button type="submit" class="btn btn-danger w-full"><i class="fas fa-trash"></i> Hapus</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+function getProductImage(name,cat){
+  cat=String(cat||'').toLowerCase();
+  if(cat.includes('beauty')||cat.includes('kecantikan'))return 'https://i.pinimg.com/1200x/9d/1e/91/9d1e917e7a91eff99de0ff89999b2e04.jpg';
+  if(cat.includes('sports')||cat.includes('olahraga'))return 'https://i.pinimg.com/1200x/39/4a/85/394a8514c21be4c0fc80e3d2a9879019.jpg';
+  if(cat.includes('clothing')||cat.includes('fashion'))return 'https://i.pinimg.com/736x/df/0c/3c/df0c3c969fa851a6d770c3181cca38d5.jpg';
+  if(cat.includes('books')||cat.includes('buku'))return 'https://i.pinimg.com/736x/0c/75/30/0c7530ffcf771c3db1263da7a101ea29.jpg';
+  if(cat.includes('electronics'))return 'https://i.pinimg.com/736x/20/d2/10/20d2108ad4a73517ccfc3c9cff89db83.jpg';
+  if(cat.includes('toys')||cat.includes('mainan'))return 'https://i.pinimg.com/736x/89/92/dc/8992dcf6c434376b80788ed57b04838a.jpg';
+  if(cat.includes('home')||cat.includes('kitchen'))return 'https://i.pinimg.com/1200x/d4/6e/0c/d46e0cf14a0c4a6bd1d78a83db8cfa02.jpg';
+  return 'https://picsum.photos/id/201/600/400';
+}
+
+/* ── Customer search ── */
+(function(){
+  var inp = document.getElementById('search-input');
+  var box = document.getElementById('search-box');
+  var res = document.getElementById('search-results');
+  var clr = document.getElementById('search-clear');
+  if(!inp || !res) return;
+
+  var _t = null;
+
+  function openPanel(){
+    res.style.display = 'block';
+    if(box) box.style.borderColor = 'var(--terracotta)';
+  }
+  function closePanel(){
+    res.style.display = 'none';
+    if(box) box.style.borderColor = 'var(--sand)';
+  }
+  function clearSearch(){
+    inp.value = '';
+    if(clr) clr.style.display = 'none';
+    closePanel();
+    inp.focus();
+  }
+  window.clearSearch = clearSearch;
+
+  function showLoading(){
+    openPanel();
+    res.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px"><i class="fas fa-spinner fa-spin"></i> Memuat rekomendasi...</div>';
+  }
+
+  function renderCard(p){
+    var img   = p.image_url || getProductImage(p.product_name, p.category);
+    var pp    = parseFloat(p.purchase_probability||0);
+    var pct   = (pp>1?pp:pp*100).toFixed(1);
+    var price = (p.price_idr||p.net_price||0).toLocaleString('id-ID');
+    var isPri = !!p.is_primary_rec;
+
+    var el = document.createElement('div');
+    el.style.cssText = 'cursor:pointer;border:1px solid var(--sand);background:var(--warm-white);border-radius:4px;overflow:hidden;transition:all .18s';
+    el.addEventListener('click', function(){ window.location='/products/'+p.product_id; });
+    el.addEventListener('mouseover', function(){ el.style.borderColor='var(--terracotta)'; el.style.boxShadow='0 4px 12px rgba(200,122,83,.15)'; });
+    el.addEventListener('mouseout',  function(){ el.style.borderColor='var(--sand)'; el.style.boxShadow=''; });
+
+    var imgDiv = document.createElement('div');
+    imgDiv.style.cssText = 'height:110px;overflow:hidden;position:relative';
+    var imgEl = document.createElement('img');
+    imgEl.src=img; imgEl.style.cssText='width:100%;height:100%;object-fit:cover';
+    imgEl.onerror = function(){ imgEl.src='https://picsum.photos/id/201/200/200'; };
+    imgDiv.appendChild(imgEl);
+    if(isPri){
+      var b=document.createElement('div');
+      b.textContent='REKOMENDASI';
+      b.style.cssText='position:absolute;top:7px;left:7px;background:var(--terracotta);color:#fff;font-size:7px;font-weight:700;letter-spacing:1px;padding:3px 7px';
+      imgDiv.appendChild(b);
+    }
+    el.appendChild(imgDiv);
+
+    var info = document.createElement('div');
+    info.style.cssText='padding:8px 10px';
+    var n=document.createElement('div'); n.textContent=p.product_name||'';
+    n.style.cssText='font-size:11.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--charcoal);margin-bottom:2px';
+    var pr=document.createElement('div'); pr.textContent='Rp '+price;
+    pr.style.cssText='font-size:12.5px;font-weight:700;color:var(--terracotta)';
+    var meta=document.createElement('div'); meta.style.cssText='display:flex;justify-content:space-between;margin-top:4px;font-size:9.5px;color:var(--text-muted)';
+    var cat=document.createElement('span'); cat.textContent=p.category||'';
+    var pctEl=document.createElement('span'); pctEl.textContent=pct+'%';
+    pctEl.style.color=isPri?'var(--terracotta)':'var(--text-muted)'; pctEl.style.fontWeight='600';
+    meta.appendChild(cat); meta.appendChild(pctEl);
+    var bar=document.createElement('div'); bar.style.cssText='height:2px;background:var(--sand);margin-top:4px;border-radius:1px';
+    var fill=document.createElement('div'); fill.style.cssText='width:'+Math.min(parseFloat(pct),100)+'%;background:var(--terracotta);height:100%;border-radius:1px';
+    bar.appendChild(fill);
+    info.appendChild(n); info.appendChild(pr); info.appendChild(meta); info.appendChild(bar);
+    el.appendChild(info);
+    return el;
+  }
+
+  function renderResults(results, q, isDefault){
+    res.innerHTML='';
+    openPanel();
+
+    // Header
+    var hdr = document.createElement('div');
+    hdr.style.cssText='padding:12px 16px 8px;border-bottom:1px solid var(--sand);display:flex;align-items:center;justify-content:space-between';
+    var titleEl = document.createElement('div');
+    titleEl.style.cssText='font-family:Cormorant Garamond,serif;font-size:16px;font-weight:600;color:var(--olive)';
+    if(isDefault){
+      titleEl.innerHTML='Pencarian Pilihan <span style="font-size:10px;color:var(--text-muted);font-family:DM Sans,sans-serif;font-weight:400;margin-left:6px">Berdasarkan algoritma rekomendasi</span>';
+    } else {
+      titleEl.innerHTML='Hasil untuk <em style="color:var(--terracotta)">"'+q+'"</em>';
+    }
+    var closeBtn = document.createElement('button');
+    closeBtn.innerHTML='&#10005;';
+    closeBtn.style.cssText='background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:14px;padding:0';
+    closeBtn.addEventListener('click', closePanel);
+    hdr.appendChild(titleEl); hdr.appendChild(closeBtn);
+    res.appendChild(hdr);
+
+    if(!results.length){
+      var empty=document.createElement('div');
+      empty.style.cssText='padding:32px;text-align:center;color:var(--text-muted)';
+      empty.innerHTML='<i class="fas fa-search" style="font-size:28px;opacity:.3;display:block;margin-bottom:10px"></i>Tidak ada hasil untuk "'+q+'"';
+      res.appendChild(empty); return;
+    }
+
+    // Grid of cards
+    var grid=document.createElement('div');
+    grid.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px';
+    results.slice(0,6).forEach(function(p){ grid.appendChild(renderCard(p)); });
+    res.appendChild(grid);
+
+    // See all link
+    if(q){
+      var more=document.createElement('div');
+      more.style.cssText='padding:10px 16px;border-top:1px solid var(--sand);text-align:center';
+      var a=document.createElement('a');
+      a.href='/products?q='+encodeURIComponent(q);
+      a.textContent='Lihat semua hasil untuk "'+q+'" →';
+      a.style.cssText='font-size:12px;font-weight:500;color:var(--terracotta);text-decoration:none';
+      more.appendChild(a); res.appendChild(more);
+    }
+  }
+
+  function loadRecs(){
+    showLoading();
+    fetch('/api/search')
+      .then(function(r){ return r.json(); })
+      .then(function(d){ renderResults(d.results||[],'',true); })
+      .catch(function(){ closePanel(); });
+  }
+
+  // Focus: show default recs
+  inp.addEventListener('focus', function(){
+    if(!inp.value.trim()) loadRecs();
+    else openPanel();
+  });
+
+  // Input: live search
+  inp.addEventListener('input', function(){
+    var q = inp.value.trim();
+    if(clr) clr.style.display = q ? 'block' : 'none';
+    clearTimeout(_t);
+    if(!q){ loadRecs(); return; }
+    _t = setTimeout(function(){
+      showLoading();
+      fetch('/api/search?q='+encodeURIComponent(q))
+        .then(function(r){ return r.json(); })
+        .then(function(d){ renderResults(d.results||[],q,false); })
+        .catch(function(e){ console.error(e); });
+    }, 300);
+  });
+
+  // Enter: go to products page
+  inp.addEventListener('keydown', function(e){
+    if(e.key==='Enter'){
+      var q=inp.value.trim();
+      if(q) window.location='/products?q='+encodeURIComponent(q);
+    }
+    if(e.key==='Escape') closePanel();
+  });
+
+  // Click outside: close
+  document.addEventListener('click', function(e){
+    var wrap=document.getElementById('search-wrap');
+    if(wrap && !wrap.contains(e.target)) closePanel();
+  });
+})();
+
+/* ── Seller search ── */
+(function(){
+  var inp = document.getElementById('seller-search-input');
+  var res = document.getElementById('seller-search-results');
+  if(!inp||!res) return;
+  var _t=null;
+  inp.addEventListener('input', function(){
+    clearTimeout(_t);
+    var q=inp.value.trim();
+    if(!q){ res.style.display='none'; return; }
+    _t=setTimeout(function(){
+      fetch('/seller/search?q='+encodeURIComponent(q))
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          var prods=data.products||[];
+          res.innerHTML='';
+          if(!prods.length){
+            res.innerHTML='<div style="padding:14px 16px;font-size:13px;color:var(--text-muted)">Tidak ada produk ditemukan.</div>';
+            res.style.display='block'; return;
+          }
+          prods.forEach(function(p){
+            var img=p.image_url||getProductImage(p.product_name,p.category);
+            var row=document.createElement('div');
+            row.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--sand)';
+            row.addEventListener('click',function(){ window.location='/seller/products/edit/'+p.product_id; });
+            row.addEventListener('mouseover',function(){ row.style.background='var(--cream)'; });
+            row.addEventListener('mouseout', function(){ row.style.background=''; });
+            row.innerHTML='<img src="'+img+'" style="width:40px;height:40px;object-fit:cover;border-radius:6px;flex-shrink:0">'
+              +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p.product_name+'</div>'
+              +'<div style="font-size:11px;color:var(--text-muted)">'+(p.category||'-')+' · Stok: '+p.stock+'</div></div>'
+              +'<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--terracotta)">Rp '+(p.price_idr||0).toLocaleString('id-ID')+'</div>'
+              +'<span style="font-size:10px;color:var(--terracotta)">Edit →</span></div>';
+            res.appendChild(row);
+          });
+          res.style.display='block';
+        }).catch(function(e){ console.error(e); });
+    },250);
+  });
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ var q=inp.value.trim(); if(q) window.location='/seller?q='+encodeURIComponent(q); }
+  });
+  document.addEventListener('click',function(e){
+    var wrap=document.getElementById('seller-search-wrap');
+    if(wrap&&!wrap.contains(e.target)) res.style.display='none';
+  });
+})();
+
+/* ── Admin search ── */
+(function(){
+  var inp = document.getElementById('admin-search-input');
+  var res = document.getElementById('admin-search-results');
+  if(!inp||!res) return;
+  var _t=null;
+  inp.addEventListener('input',function(){
+    clearTimeout(_t);
+    var q=inp.value.trim();
+    if(!q){ res.style.display='none'; return; }
+    _t=setTimeout(function(){
+      fetch('/admin/search?q='+encodeURIComponent(q))
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          res.innerHTML='';
+          var any=false;
+          if(data.products&&data.products.length){
+            any=true;
+            var h=document.createElement('div');
+            h.style.cssText='padding:7px 14px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);background:var(--cream)';
+            h.textContent='Produk'; res.appendChild(h);
+            data.products.forEach(function(p){
+              var img=p.image_url||getProductImage(p.product_name,p.category);
+              var row=document.createElement('div');
+              row.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--sand)';
+              row.addEventListener('click',function(){ window.location='/admin/products?q='+encodeURIComponent(p.product_name); });
+              row.addEventListener('mouseover',function(){ row.style.background='var(--cream)'; });
+              row.addEventListener('mouseout', function(){ row.style.background=''; });
+              row.innerHTML='<img src="'+img+'" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex-shrink:0">'
+                +'<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p.product_name+'</div>'
+                +'<div style="font-size:10px;color:var(--text-muted)">'+(p.category||'')+' · '+(p.seller_name||'')+'</div></div>'
+                +'<div style="font-size:12px;font-weight:600;color:var(--terracotta)">Rp '+(p.price_idr||0).toLocaleString('id-ID')+'</div>';
+              res.appendChild(row);
+            });
+          }
+          if(data.users&&data.users.length){
+            any=true;
+            var h2=document.createElement('div');
+            h2.style.cssText='padding:7px 14px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);background:var(--cream)';
+            h2.textContent='Pengguna'; res.appendChild(h2);
+            data.users.forEach(function(u){
+              var row=document.createElement('div');
+              row.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--sand)';
+              row.addEventListener('click',function(){ window.location='/admin/users'; });
+              row.addEventListener('mouseover',function(){ row.style.background='var(--cream)'; });
+              row.addEventListener('mouseout', function(){ row.style.background=''; });
+              var ini=(u.name||'?')[0].toUpperCase();
+              row.innerHTML='<div style="width:36px;height:36px;background:var(--terracotta);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px;flex-shrink:0">'+ini+'</div>'
+                +'<div><div style="font-size:12px;font-weight:600">'+u.name+'</div>'
+                +'<div style="font-size:10px;color:var(--text-muted)">'+(u.email||'')+' · '+(u.role||'')+'</div></div>';
+              res.appendChild(row);
+            });
+          }
+          if(!any) res.innerHTML='<div style="padding:14px 16px;font-size:13px;color:var(--text-muted)">Tidak ada hasil untuk "'+q+'"</div>';
+          res.style.display='block';
+        }).catch(function(e){ console.error(e); });
+    },250);
+  });
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ var q=inp.value.trim(); if(q) window.location='/admin/products?q='+encodeURIComponent(q); }
+  });
+  document.addEventListener('click',function(e){
+    var wrap=document.getElementById('admin-search-wrap');
+    if(wrap&&!wrap.contains(e.target)) res.style.display='none';
+  });
+})();
+</script>{% block scripts %}{% endblock %}
+</body>
+</html>

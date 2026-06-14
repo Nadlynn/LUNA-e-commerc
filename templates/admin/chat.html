@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Pesan dari User{% endblock %}
+{% block page_title %}Kotak Masuk — Pesan User{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:280px 1fr;gap:20px;height:calc(100vh - var(--topbar-h) - 56px)">
+
+  {# ── Left: conversation list ─────────────────────────────────────────── #}
+  <div class="card" style="display:flex;flex-direction:column;overflow:hidden">
+    <div style="padding:16px 18px;border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="font-family:var(--font-h);font-size:15px;font-weight:700;margin-bottom:10px">
+        💬 Percakapan
+      </div>
+      <input class="form-control" type="text" id="conv-search"
+             placeholder="Cari pengguna…" style="font-size:12px"
+             oninput="filterConversations(this.value)"/>
+    </div>
+    <div style="flex:1;overflow-y:auto" id="conv-list">
+      {% if grouped %}
+        {% for username, msgs in grouped.items() %}
+        {% set unread = msgs|selectattr('read','eq',false)|selectattr('from','ne','admin')|list|length %}
+        <div class="conv-item {% if loop.first %}active{% endif %}"
+             data-user="{{ username }}"
+             onclick="selectConv('{{ username }}', this)"
+             style="display:flex;align-items:center;gap:10px;padding:12px 16px;
+                    cursor:pointer;border-bottom:1px solid var(--border);
+                    transition:background var(--ease);
+                    {% if loop.first %}background:var(--tc-dim){% endif %}">
+          <div style="width:38px;height:38px;border-radius:50%;flex-shrink:0;
+                      background:linear-gradient(135deg,var(--tc-dim),var(--olive-dim));
+                      color:var(--tc);display:flex;align-items:center;justify-content:center;
+                      font-size:14px;font-weight:700">
+            {{ username[0]|upper }}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:space-between">
+              {{ username }}
+              {% if unread > 0 %}
+              <span style="width:18px;height:18px;border-radius:50%;background:var(--tc);
+                           color:#fff;font-size:10px;font-weight:700;
+                           display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                {{ unread }}
+              </span>
+              {% endif %}
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+              {% if msgs %}{{ msgs[-1].text[:40] }}{% if msgs[-1].text|length > 40 %}…{% endif %}{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div style="padding:32px 16px;text-align:center;color:var(--text-muted);font-size:13px">
+        <i class="fas fa-inbox" style="font-size:28px;display:block;margin-bottom:10px"></i>
+        Belum ada pesan masuk
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── Right: active conversation ──────────────────────────────────────── #}
+  <div class="card" style="display:flex;flex-direction:column;overflow:hidden">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);
+                display:flex;align-items:center;gap:12px;flex-shrink:0">
+      <div style="width:38px;height:38px;border-radius:50%;
+                  background:var(--tc-dim);color:var(--tc);
+                  display:flex;align-items:center;justify-content:center;
+                  font-size:16px;font-weight:700" id="active-avatar">
+        {% if grouped %}{{ grouped.keys()|list|first|upper }}{% else %}?{% endif %}
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:14px" id="active-username">
+          {% if grouped %}{{ grouped.keys()|list|first }}{% else %}—{% endif %}
+        </div>
+        <div style="font-size:11px;color:var(--text-muted)">Pengguna LUNA</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="markAllRead()">
+          <i class="fas fa-check-double"></i> Tandai Dibaca
+        </button>
+      </div>
+    </div>
+
+    {# Messages #}
+    <div id="admin-chat-messages" style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+      {% if grouped %}
+        {% set first_user = grouped.keys()|list|first %}
+        {% for msg in grouped[first_user] %}
+        {% set is_admin = msg.from == 'admin' %}
+        <div style="display:flex;gap:8px;max-width:80%;{% if is_admin %}align-self:flex-end;flex-direction:row-reverse{% endif %}"
+             data-conv="{{ first_user }}">
+          <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;margin-top:4px;
+                      background:{% if is_admin %}var(--olive-dim){% else %}var(--tc-dim){% endif %};
+                      color:{% if is_admin %}var(--olive){% else %}var(--tc){% endif %};
+                      display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">
+            {{ msg.name[0]|upper }}
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;{% if is_admin %}text-align:right{% endif %}">
+              {{ msg.name }} · {{ msg.ts }}
+            </div>
+            <div style="{% if is_admin %}background:var(--olive);color:#fff;border-radius:18px 18px 4px 18px{% else %}background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:18px 18px 18px 4px{% endif %};
+                        padding:10px 14px;font-size:13px;max-width:340px">
+              {{ msg.text }}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div style="text-align:center;color:var(--text-muted);margin:auto;font-size:13px">
+        Pilih percakapan untuk melihat pesan
+      </div>
+      {% endif %}
+    </div>
+
+    {# Reply input #}
+    <div style="border-top:1px solid var(--border);padding:14px 18px;
+                background:var(--bg-elevated);display:flex;gap:10px;flex-shrink:0">
+      <input type="text" id="admin-reply-input" class="form-control"
+             placeholder="Tulis balasan…" style="border-radius:var(--r-pill)"
+             onkeydown="if(event.key==='Enter')sendAdminReply()"/>
+      <button class="btn btn-primary" onclick="sendAdminReply()"
+              style="border-radius:50%;width:42px;height:42px;padding:0;justify-content:center;flex-shrink:0">
+        <i class="fas fa-paper-plane" style="font-size:14px"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+{# Hidden conversation data for JS #}
+<script id="conv-data" type="application/json">{{ grouped|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeUser = '{{ grouped.keys()|list|first if grouped else "" }}';
+const convData = JSON.parse(document.getElementById('conv-data').textContent || '{}');
+
+function selectConv(username, el) {
+  activeUser = username;
+  // Update sidebar highlight
+  document.querySelectorAll('.conv-item').forEach(c => {
+    c.classList.remove('active');
+    c.style.background = '';
+  });
+  el.classList.add('active');
+  el.style.background = 'var(--tc-dim)';
+  // Update header
+  document.getElementById('active-username').textContent = username;
+  document.getElementById('active-avatar').textContent   = username[0].toUpperCase();
+  // Render messages
+  renderMessages(username);
+}
+
+function renderMessages(username) {
+  const area = document.getElementById('admin-chat-messages');
+  const msgs = convData[username] || [];
+  if (!msgs.length) {
+    area.innerHTML = '<div style="text-align:center;color:var(--text-muted);margin:auto;font-size:13px">Belum ada pesan dari pengguna ini.</div>';
+    return;
+  }
+  area.innerHTML = msgs.map(msg => {
+    const isAdmin = msg.from === 'admin';
+    const bubble = isAdmin
+      ? 'background:var(--olive);color:#fff;border-radius:18px 18px 4px 18px'
+      : 'background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-primary);border-radius:18px 18px 18px 4px';
+    const align = isAdmin ? 'align-self:flex-end;flex-direction:row-reverse' : '';
+    const nameAlign = isAdmin ? 'text-align:right' : '';
+    return `<div style="display:flex;gap:8px;max-width:80%;${align}">
+      <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;margin-top:4px;
+                  background:${isAdmin?'var(--olive-dim)':'var(--tc-dim)'};
+                  color:${isAdmin?'var(--olive)':'var(--tc)'};
+                  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">
+        ${msg.name[0].toUpperCase()}
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;${nameAlign}">
+          ${msg.name} · ${msg.ts}
+        </div>
+        <div style="${bubble};padding:10px 14px;font-size:13px;max-width:340px">${msg.text}</div>
+      </div>
+    </div>`;
+  }).join('');
+  area.scrollTop = area.scrollHeight;
+}
+
+async function sendAdminReply() {
+  const input = document.getElementById('admin-reply-input');
+  const text  = input.value.trim();
+  if (!text || !activeUser) return;
+  input.value = '';
+  try {
+    const res  = await fetch('/chat/reply', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({to: activeUser, text})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      // Add to local data
+      if (!convData[activeUser]) convData[activeUser] = [];
+      convData[activeUser].push(data.message);
+      renderMessages(activeUser);
+      showToast('Balasan terkirim.','success');
+    }
+  } catch (_) { showToast('Gagal mengirim balasan.','danger'); }
+}
+
+function filterConversations(q) {
+  document.querySelectorAll('.conv-item').forEach(el => {
+    el.style.display = el.dataset.user.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function markAllRead() {
+  fetch('/api/notifications/mark-read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:null})});
+  showToast('Semua pesan ditandai dibaca.','success');
+}
+
+// Auto-scroll on load
+document.getElementById('admin-chat-messages').scrollTop = 99999;
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="login-page">
+
+  <!-- Left decorative panel -->
+  <div class="login-left">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div style="width:72px;height:72px;background:#1F2A1F;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 8px 25px rgba(0,0,0,0.5);">
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:52px;font-weight:700;color:#fff;letter-spacing:-6px;">L</span>
+      </div>
+    </div>
+    <h1 class="login-big-title">LUNA</h1>
+    <p class="login-tagline">Logistics Unit &amp; Network Analytics</p>
+
+    <div class="login-features">
+      <div class="login-feat"><i class="fas fa-chart-line"></i> Analitik logistik real-time</div>
+      <div class="login-feat"><i class="fas fa-map-marker-alt"></i> Rekomendasi berbasis lokasi</div>
+      <div class="login-feat"><i class="fas fa-star"></i> Engine rekomendasi cerdas</div>
+      <div class="login-feat"><i class="fas fa-shield-alt"></i> Sistem peran multi-level</div>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="login-right">
+    <div class="login-form-box">
+      <h2>Selamat Datang</h2>
+      <p>Masuk ke akun LUNA Anda untuk melanjutkan.</p>
+
+      {% if error %}
+      <div class="flash danger" style="margin-bottom:20px;pointer-events:all">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <!-- Demo hint -->
+      <div class="login-demo">
+        <strong>Demo Login:</strong><br>
+        Admin: <strong>admin</strong> / <strong>admin123</strong><br>
+        Seller: <strong>seller</strong> / <strong>seller123</strong><br>
+        Customer: <strong>user</strong> / <strong>user123</strong>
+      </div>
+
+      <form method="POST" action="{{ url_for('login') }}" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <div class="input-wrap">
+            <i class="fas fa-user"></i>
+            <input class="form-control" type="text" id="username" name="username"
+                   placeholder="Username atau User ID (e.g. U0001)" required autofocus
+                   value="{{ request.form.get('username','') }}" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock"></i>
+            <input class="form-control" type="password" id="password" name="password"
+                   placeholder="Masukkan password" required />
+            <button type="button" class="pw-toggle fas fa-eye" aria-label="Tampilkan password"></button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;margin-top:8px">
+          <i class="fas fa-sign-in-alt"></i> Masuk
+        </button>
+
+        <div style="margin-top:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--sand);border-radius:4px;font-size:12px;color:var(--text-muted);line-height:1.8">
+          <div style="font-weight:600;color:var(--olive);margin-bottom:6px">
+            <i class="fas fa-info-circle" style="color:var(--terracotta)"></i> Cara Login
+          </div>
+          <div><b>Demo akun:</b>&nbsp; user / user123 &nbsp;·&nbsp; seller / seller123 &nbsp;·&nbsp; admin / admin123</div>
+          <div style="margin-top:2px"><b>User ID dataset:</b>&nbsp; U0001 / u0001 &nbsp;·&nbsp; U0002 / u0002 &nbsp;·&nbsp; hingga U0285 / u0285</div>
+          <div style="margin-top:6px;padding:8px 10px;background:rgba(200,122,83,.08);border-left:2px solid var(--terracotta);font-size:11px">
+            <i class="fas fa-robot" style="color:var(--terracotta)"></i>
+            Login pakai <b>User ID</b> mengaktifkan rekomendasi personal berbasis data ML (TF-IDF + Hybrid).
+          </div>
+        </div>
+      </form>
+
+      <p style="margin-top:20px;text-align:center;font-size:13px;color:var(--text-muted)">
+        Belum punya akun?
+        <a href="{{ url_for('signup') }}">Daftar sekarang</a>
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // theme init runs from main.js — also run here for unauthenticated pages
+  const saved = localStorage.getItem('luna-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+</script>
+{% endblock %}

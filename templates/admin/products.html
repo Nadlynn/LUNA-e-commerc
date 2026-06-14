@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Produk — Admin{% endblock %}
+{% block page_title %}Produk{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px">
+  <button onclick="history.back()" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Kembali</button>
+</div>
+
+{# Product search + filter #}
+<form method="GET" action="/admin/products" class="filter-bar" style="margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap">
+  <div class="topbar-search" style="flex:1;min-width:200px;max-width:none;position:relative;margin:0">
+    <i class="fas fa-search"></i>
+    <input type="text" name="q" value="{{ q }}" placeholder="Cari produk…" class="form-control" style="padding-left:36px"/>
+  </div>
+  <select class="form-control" name="category" style="max-width:200px">
+    <option value="">Semua Kategori</option>
+    {% for cat in categories %}
+    <option value="{{ cat }}" {% if category==cat %}selected{% endif %}>{{ get_cat_emoji(cat) }} {{ cat }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Cari</button>
+  {% if q or category %}
+  <a href="/admin/products" class="btn btn-ghost btn-sm"><i class="fas fa-times"></i> Reset</a>
+  {% endif %}
+</form>
+
+<div class="page-header">
+  <div><h1>Daftar Produk</h1><p>{{ products|length }} produk</p></div>
+</div>
+<div class="card">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Produk</th><th>Kategori</th><th>Penjual</th><th>Harga</th><th>Stok</th><th>Terjual</th><th>Rating</th></tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          <tr>
+            <td class="td-mono">{{ p.product_id }}</td>
+            <td class="td-primary">{{ p.product_name }}</td>
+            <td><span class="badge badge-neutral">{{ p.category }}</span></td>
+            <td>{{ p.seller_name }}</td>
+            <td>{{ p.price_idr|rupiah }}</td>
+            <td>
+              {% if p.stock > 20 %}<span class="badge badge-success">{{ p.stock }}</span>
+              {% elif p.stock > 0 %}<span class="badge badge-warning">{{ p.stock }}</span>
+              {% else %}<span class="badge badge-danger">Habis</span>{% endif %}
+            </td>
+            <td>{{ p.get('total_sold', '-') }}</td>
+            <td><span class="stars">★★★★☆</span> {{ p.get('avg_rating', '-') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

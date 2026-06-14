@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Produk{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><i class="fa-solid fa-boxes-stacked"></i> Katalog Produk</h1>
+    <p class="page-sub">{{ products | length }} produk tersedia</p>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <form class="filter-form" method="GET" action="{{ url_for('products') }}">
+    <div class="input-group">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="search" name="q" value="{{ search }}" placeholder="Cari produk…" />
+    </div>
+    <select name="category" class="filter-select" onchange="this.form.submit()">
+      <option value="">Semua Kategori</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" class="filter-select" onchange="this.form.submit()">
+      <option value="rating"     {% if request.args.get('sort') == 'rating'     %}selected{% endif %}>Rating Tertinggi</option>
+      <option value="price_asc"  {% if request.args.get('sort') == 'price_asc'  %}selected{% endif %}>Harga Terendah</option>
+      <option value="price_desc" {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}>Harga Tertinggi</option>
+      <option value="sold"       {% if request.args.get('sort') == 'sold'       %}selected{% endif %}>Terlaris</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+    {% if search or selected_category %}
+    <a href="{{ url_for('products') }}" class="btn btn-ghost btn-sm">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if products %}
+<div class="product-grid">
+  {% for p in products %}
+  <article class="product-card" data-product="{{ p.name }}">
+    <div class="product-card__img-wrap">
+      <div class="product-card__img-placeholder"><i class="fa-solid fa-box-open"></i></div>
+      {% if user %}
+      <button class="wishlist-btn {% if p.name in session.get('wishlist', []) %}wishlist-btn--active{% endif %}"
+              data-product="{{ p.name }}" aria-label="Tambah ke wishlist">
+        <i class="fa-solid fa-heart"></i>
+      </button>
+      {% endif %}
+      {% if p.stock <= 10 %}<span class="badge-overlay badge-overlay--danger">Stok Menipis</span>{% endif %}
+    </div>
+    <div class="product-card__body">
+      <span class="product-card__cat">{{ p.category }}</span>
+      <h3 class="product-card__name">{{ p.name }}</h3>
+      <div class="product-card__meta">
+        <span class="product-card__price">{{ p.price | rupiah }}</span>
+        <span class="star-inline">{{ '%.1f' % p.avg_rating }}<i class="fa-solid fa-star"></i></span>
+      </div>
+      <div class="product-card__footer">
+        <span class="product-card__seller"><i class="fa-solid fa-store"></i> {{ p.seller_name }}</span>
+        <span class="product-card__stock">Stok: {{ p.stock | int }}</span>
+      </div>
+      <button class="btn btn-primary btn-sm btn-full" aria-label="Beli {{ p.name }}">
+        <i class="fa-solid fa-cart-plus"></i> Beli Sekarang
+      </button>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-page">
+  <i class="fa-solid fa-box-open"></i>
+  <h3>Produk Tidak Ditemukan</h3>
+  <p>Coba ubah kata kunci pencarian atau filter kategori.</p>
+  <a href="{{ url_for('products') }}" class="btn btn-primary">Lihat Semua Produk</a>
+</div>
+{% endif %}
+{% endblock %}

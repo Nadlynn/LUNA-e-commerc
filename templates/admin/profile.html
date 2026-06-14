@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Profil Admin{% endblock %}
+{% block page_title %}Profil Admin{% endblock %}
+
+{% block content %}
+<div class="admin-profile-centered">
+  <div class="card mb-24">
+    <div class="card-body" style="text-align:center;padding:36px">
+      <div class="profile-avatar" style="width:80px;height:80px;font-size:32px;margin:0 auto 16px">
+        {{ session['user']['name'][0]|upper }}
+      </div>
+      <div class="profile-name">{{ session['user']['name'] }}</div>
+      <div class="profile-email">{{ session['user']['email'] }}</div>
+      <div class="mt-16">
+        <span class="badge badge-danger"><i class="fas fa-shield-alt"></i> Administrator</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-header"><h3 class="card-title">Edit Profil</h3></div>
+    <div class="card-body">
+      <form method="POST" action="{{ '/admin/profile' }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap</label>
+            <input class="form-control" type="text" name="name" value="{{ session['user']['name'] }}" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-control" type="email" name="email" value="{{ session['user']['email'] }}" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-header"><h3 class="card-title">📷 Foto Profil</h3></div>
+    <div class="card-body" style="text-align:center">
+      <div id="avatar-preview" style="width:90px;height:90px;border-radius:50%;margin:0 auto 16px;overflow:hidden;background:var(--terracotta);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:#fff">
+        {{ session['user']['name'][0]|upper }}
+      </div>
+      <form method="POST" enctype="multipart/form-data" action="/admin/profile">
+        <input type="hidden" name="action" value="upload_avatar"/>
+        <input type="file" id="avatar-file" name="avatar" accept="image/*" style="display:none" onchange="previewAvatar(this)"/>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('avatar-file').click()">
+          <i class="fas fa-upload"></i> Pilih Foto
+        </button>
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-left:8px">
+          <i class="fas fa-save"></i> Simpan Foto
+        </button>
+      </form>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px">Format: JPG, PNG — Maks. 2MB</div>
+    </div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-header"><h3 class="card-title">Keamanan</h3></div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Password Lama</label>
+        <div class="input-wrap"><i class="fas fa-lock"></i>
+          <input class="form-control" type="password" placeholder="Password saat ini"/>
+          <button type="button" class="pw-toggle fas fa-eye"></button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Password Baru</label>
+          <div class="input-wrap"><i class="fas fa-lock"></i>
+            <input class="form-control" type="password" placeholder="Min. 8 karakter"/>
+            <button type="button" class="pw-toggle fas fa-eye"></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Konfirmasi Password</label>
+          <div class="input-wrap"><i class="fas fa-lock"></i>
+            <input class="form-control" type="password" placeholder="Ulangi password"/>
+            <button type="button" class="pw-toggle fas fa-eye"></button>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="showToast('Fitur ganti password akan segera aktif.','info');return false">
+        <i class="fas fa-key"></i> Ganti Password
+      </button>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:var(--danger);border-width:1px">
+    <div class="card-header"><h3 class="card-title" style="color:var(--danger)"><i class="fas fa-exclamation-triangle"></i> Zona Berbahaya</h3></div>
+    <div class="card-body">
+      <div class="d-flex align-center justify-between" style="padding:12px;background:var(--danger-dim);border-radius:var(--radius-md)">
+        <div>
+          <div style="font-weight:600;font-size:14px">Logout dari Semua Perangkat</div>
+          <div style="font-size:12px;color:var(--text-muted)">Hapus semua sesi aktif akun ini</div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">
+          <i class="fas fa-sign-out-alt"></i> Logout Semua
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
